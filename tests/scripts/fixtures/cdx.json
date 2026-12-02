@@ -1,0 +1,8 @@
+[
+  ["timestamp", "original", "statuscode"],
+  ["20220608205229", "http://portal.example/dataset/d/resource/a/download/produccin-de-pozos-de-gas-y-petrleo-2021-ddjj-abiertas-y-cerradas-.csv", "200"],
+  ["20210101000000", "http://portal.example/dataset/d/resource/b/download/produccin-de-pozos-de-gas-y-petrleo-2021.csv", "200"],
+  ["20220608205736", "http://portal.example/dataset/d/resource/b/download/produccin-de-pozos-de-gas-y-petrleo-2021.csv", "200"],
+  ["20230101000000", "http://portal.example/dataset/d/resource/b/download/produccin-de-pozos-de-gas-y-petrleo-2021.csv", "302"],
+  ["20240110162417", "http://portal.example/dataset/d/resource/c/download/produccin-de-pozos-de-gas-y-petrleo-2024.csv", "404"]
+]

@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "result": {
+    "id": "c846e79c-026c-4040-897f-1ad3543b407c",
+    "resources": [
+      {"name": "Producción de Pozos de Gas y Petróleo 2021 (DDJJ abiertas y cerradas)", "format": "CSV",
+       "url": "http://portal.example/dataset/d/resource/r1/download/produccin-de-pozos-de-gas-y-petrleo-2021-ddjj-abiertas-y-cerradas-.csv"},
+      {"name": "Producción de Pozos de Gas y Petróleo 2021", "format": "CSV",
+       "url": "http://portal.example/dataset/d/resource/r2/download/produccin-de-pozos-de-gas-y-petrleo-2021.csv"},
+      {"name": "Producción de Pozos de Gas y Petróleo 2022", "format": "CSV",
+       "url": "http://portal.example/dataset/d/resource/r3/download/produccin-de-pozos-de-gas-y-petrleo-2022.csv"}
+    ]
+  }
+}

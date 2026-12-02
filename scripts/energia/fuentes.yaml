@@ -1,0 +1,12 @@
+# Fuentes del dataset "Producción de petróleo y gas por pozo (Capítulo IV)",
+# Secretaría de Energía, CC BY 4.0. Lo usa scripts/energia/descargar_produccion.py.
+ckan_api: http://datos.energia.gob.ar/api/3/action/package_show
+dataset_id: c846e79c-026c-4040-897f-1ad3543b407c
+# Si el portal no responde (pasó durante la PoC), se usan las capturas de Internet Archive.
+cdx_api: http://web.archive.org/cdx/search/cdx
+cdx_url: datos.energia.gob.ar/dataset/c846e79c-026c-4040-897f-1ad3543b407c/resource/*
+archivo_origen: "produccin-de-pozos-de-gas-y-petrleo-{anio}.csv"
+destino:
+  bucket: landing-drop
+  prefijo: energia/
+  archivo: "produccion-{anio}.csv"
