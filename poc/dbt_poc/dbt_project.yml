@@ -1,0 +1,14 @@
+name: dbt_poc
+version: "0.1.0"
+config-version: 2
+profile: poc
+
+model-paths: ["models"]
+target-path: "target"
+clean-targets: ["target"]
+
+models:
+  dbt_poc:
+    silver:
+      +database: lake
+      +schema: silver

@@ -7,6 +7,8 @@ requires-python = ">=3.12"
 dependencies = [
     "pyiceberg[pyarrow,s3fs]==0.12.0",
     "duckdb==2.0.1",
+    "dbt-core==1.12.8",
+    "dbt-duckdb==1.11.1",
 ]
 
 [dependency-groups]

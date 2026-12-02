@@ -53,3 +53,41 @@ Resultado: **sin conflicto.** Con el compose local arriba, `astro dev start` (As
 - Para la fase de orquestación, los contenedores de Astro tienen que unirse a la red del compose para resolver `dmf-minio`.
 
 Nota: `signer.uri` sale del `Host` del request (`http://localhost:8181/catalog/` desde WSL), así que no tiene el mismo problema.
+
+## Sin remote signing ni STS: credenciales S3 propias en cada cliente (Task 4, 2026-12-02)
+
+**Problema.** Con el warehouse en remote signing (el modo por defecto cuando no hay STS), la suite de integración fallaba de forma intermitente (≈1 de cada 2-4 corridas) con `403 Forbidden` en `HeadObject`. Trazando los pedidos con hooks de botocore, se vio que el `HEAD` que falla sale **sin headers de autorización**, en paralelo con otro que sí está firmado.
+
+**Causa (bug de PyIceberg 0.12.0, `pyiceberg/io/fsspec.py`).** fsspec cachea las instancias de `S3FileSystem` por sus kwargs, y la config del firmador (que incluye el `tabular-id` de cada tabla) no forma parte de ellos, así que todas las tablas comparten la misma instancia. Cada vez que se crea un FileIO, PyIceberg hace `unregister` + `register_last` del hook `before-sign.s3` sobre esa instancia compartida. Un pedido asíncrono en vuelo entre esas dos llamadas sale sin firmar. Hay además un riesgo latente: con varias tablas abiertas, una puede firmar con el endpoint de otra.
+
+**Decisión.** El storage profile va con `sts-enabled: false` y `remote-signing-enabled: false`. Los clientes usan sus propias credenciales S3 (`S3_*` del entorno): PyIceberg con las propiedades `s3.*` del catálogo y DuckDB con su `SECRET` y `ACCESS_DELEGATION_MODE 'none'`. Es el mismo modelo que el diseño prevé para AWS (credenciales del worker o rol IAM vía credential chain). Se pierde el control de acceso por tabla desde el catálogo, que en un entorno local de un solo usuario no aporta. Verificación: 10 corridas seguidas de la suite completa sin fallas.
+
+`bootstrap.sh` ahora reaplica el storage profile si el warehouse ya existe (`POST /management/v1/warehouse/{id}/storage`), para que los cambios de configuración tomen efecto al re-ejecutarlo.
+
+## dbt-duckdb sobre Lakekeeper: plan A de escritura confirmado para tablas (Task 4, 2026-12-02)
+
+**Versiones:** DuckDB 2.0.1 (extensiones `iceberg` y `httpfs`), dbt-core 1.12.8, dbt-duckdb 1.11.1.
+
+**Cómo se adjunta.** Con el bloque `attach` del perfil de dbt-duckdb (`type: iceberg`, `options` con `endpoint`, `authorization_type: none` y `access_delegation_mode: none`) más un `secret` S3 en `secrets`. No hace falta un macro en `on-run-start`. Sin `access_delegation_mode: none`, DuckDB lee la metadata pero falla al leer los datos (403, "No credentials are provided"): Lakekeeper ofrecía remote signing y DuckDB no lo usa.
+
+**Qué soporta DuckDB-Iceberg contra Lakekeeper** (spike con SQL directo):
+
+| Operación | Resultado |
+|---|---|
+| Leer tablas escritas por PyIceberg | ✅ (NULL preservado) |
+| `CREATE TABLE AS` | ✅ (PyIceberg lee lo que escribe DuckDB) |
+| `DELETE`, `UPDATE`, `MERGE INTO` | ✅ (`DELETE` genera position deletes y PyIceberg los aplica) |
+| `DELETE` + `INSERT` sobre la misma tabla en una transacción | ✅ atómico |
+| Tabla temporal local, y después `DELETE`/`INSERT` en Iceberg | ✅ |
+| `CREATE OR REPLACE TABLE` | ❌ "not supported in DuckDB-Iceberg" |
+| Crear o escribir una tabla y renombrar o borrar otra en la misma transacción | ❌ "cannot commit this transaction atomically because it mixes table updates with rename/drop requests" |
+
+**Consecuencia para dbt.** La materialización `table` de dbt-duckdb (crea `__dbt_tmp` y la renombra en la misma transacción) falla con el segundo error. Se reemplaza por una materialización propia, **`iceberg_table`** (`poc/dbt_poc/macros/iceberg_table.sql`):
+1. Construye el resultado en una tabla temporal local.
+2. Si la tabla no existe: `CREATE TABLE AS`.
+3. Si existe con las mismas columnas: `DELETE` + `INSERT` en una transacción (un snapshot nuevo y atómico, con historial para time travel).
+4. Si las columnas cambiaron: `DROP` y `CREATE` en commits separados (no atómico, con aviso en el log).
+
+**Otro ajuste:** un macro `generate_schema_name` que usa el schema tal cual. El de dbt por defecto escribía en `main_silver` y además creaba ese namespace en Lakekeeper.
+
+**Pendiente para la Task 5:** el incremental `delete+insert` de dbt-duckdb sigue el patrón "temporal local + `DELETE`/`INSERT`", que el spike mostró que funciona. `MERGE INTO` también funciona en SQL directo.

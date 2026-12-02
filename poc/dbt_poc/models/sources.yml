@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: lake
+    schema: bronze
+    tables:
+      - name: poc_produccion
