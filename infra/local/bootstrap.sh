@@ -3,7 +3,7 @@
 #   1. buckets en el almacenamiento S3
 #   2. bootstrap de Lakekeeper
 #   3. warehouse Iceberg sobre s3://warehouse/
-#   4. namespaces bronze, silver, gold y dmf_meta
+#   4. namespaces bronze, silver, gold y ducto_meta
 # Requiere el compose local arriba. Se puede correr las veces que haga falta.
 set -euo pipefail
 
@@ -28,7 +28,7 @@ for var in S3_ACCESS_KEY S3_SECRET_KEY S3_ENDPOINT S3_REGION ICEBERG_CATALOG_URI
 done
 
 BUCKETS=(landing landing-drop warehouse partner-exports)
-NAMESPACES=(bronze silver gold dmf_meta)
+NAMESPACES=(bronze silver gold ducto_meta)
 WAREHOUSE_BUCKET=warehouse
 LAKEKEEPER_URL="${ICEBERG_CATALOG_URI%/catalog}"
 

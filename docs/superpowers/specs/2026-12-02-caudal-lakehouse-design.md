@@ -1,8 +1,9 @@
-# data-mini-framework — Documento de diseño
+# caudal-lakehouse — Documento de diseño
 
 - **Fecha:** 2026-12-02
 - **Estado:** borrador para aprobación
 - **Siguiente paso:** plan de implementación (`docs/PLAN.md`)
+- **Nombres** (decididos el 2026-12-02, durante la PoC): el proyecto se llama **caudal-lakehouse** (antes `data-mini-framework`) y el motor declarativo y su CLI, **`ducto`** (antes `dmf`). El proyecto dbt vive en `transform/`, con nombre `caudal_transform`. El namespace de metadatos del motor es `ducto_meta`.
 
 ---
 
@@ -98,7 +99,7 @@ El caso de uso de ejemplo es **energía con capa financiera**: producción real 
 ## 5. Arquitectura
 
 ```
- Fuentes                    Motor dmf (YAML)            Lakehouse Iceberg (catálogo REST)        Consumo / Egreso
+ Fuentes                    Motor ducto (YAML)            Lakehouse Iceberg (catálogo REST)        Consumo / Egreso
  ───────                    ────────────────            ─────────────────────────────────        ────────────────
  CSV producción por pozo ─┐                             landing  (archivo/respuesta crudo)
  (Sec. Energía, en MinIO) │                             bronze   (append + metadata)      ── dbt ──► silver ── dbt ──► gold
@@ -113,11 +114,11 @@ El caso de uso de ejemplo es **energía con capa financiera**: producción real 
 
 | Capa | Contenido | Quién escribe | Modo |
 |---|---|---|---|
-| **landing** | El archivo o la respuesta de API tal como llegó (auditoría y reproceso) | dmf | Objetos en `s3://landing/<source>/<fecha>/<batch_id>/` |
-| **bronze** | Datos crudos como tabla + `_ingested_at`, `_source`, `_batch_id`, `_file` / `_request` | dmf (PyIceberg) | Iceberg, **append** |
+| **landing** | El archivo o la respuesta de API tal como llegó (auditoría y reproceso) | ducto | Objetos en `s3://landing/<source>/<fecha>/<batch_id>/` |
+| **bronze** | Datos crudos como tabla + `_ingested_at`, `_source`, `_batch_id`, `_file` / `_request` | ducto (PyIceberg) | Iceberg, **append** |
 | **silver** | Tipado, nombres normalizados, deduplicado, última versión por clave natural | dbt + DuckDB | Iceberg, merge/upsert por clave |
 | **gold** | Hechos y dimensiones de negocio, métricas | dbt + DuckDB | Iceberg (plan B: ver 7.1) |
-| **meta** | Estado incremental, registro de corridas, dead letter de sinks | dmf | Tablas Iceberg en el namespace `dmf_meta` |
+| **meta** | Estado incremental, registro de corridas, dead letter de sinks | ducto | Tablas Iceberg en el namespace `ducto_meta` |
 
 ### 5.2 Componentes locales
 
@@ -125,7 +126,7 @@ El caso de uso de ejemplo es **energía con capa financiera**: producción real 
 |---|---|---|
 | Object storage | MinIO | S3 |
 | Catálogo Iceberg | Lakekeeper (REST) | Glue Data Catalog / S3 Tables (endpoint Iceberg REST) |
-| Cómputo | DuckDB (embebido en dmf y dbt-duckdb) | DuckDB en el worker (Astro o ECS) |
+| Cómputo | DuckDB (embebido en ducto y dbt-duckdb) | DuckDB en el worker (Astro o ECS) |
 | Transformación | dbt Core + dbt-duckdb | igual |
 | Orquestación | Airflow 3 vía Astro CLI | Astro (o MWAA/ECS) |
 | Secretos | `.env` (fuera del repo) | AWS Secrets Manager |
@@ -133,7 +134,7 @@ El caso de uso de ejemplo es **energía con capa financiera**: producción real 
 
 Hay que verificar en la Fase 0 que MinIO y Lakekeeper se puedan levantar junto con Airflow mediante el `docker-compose.override.yml` que soporta Astro CLI, para que `astro dev start` levante todo. Si no se puede, quedan en un `docker compose` aparte y el README lo indica.
 
-## 6. Motor `dmf` (data-mini-framework)
+## 6. Motor `ducto`
 
 ### 6.1 Recursos declarativos
 
@@ -168,19 +169,19 @@ Todo YAML se valida con modelos **Pydantic**. De ellos se exporta un **JSON Sche
 
 - **Registro de conectores y sinks:** cada `type` es una clase Python con una interfaz común. Las fuentes implementan `extract(spec, state) -> lotes Arrow`; los sinks implementan `publish(spec, lote) -> resultado`. Un tipo nuevo se registra una vez y queda disponible para todos los YAML. Ese es el punto de extensión.
 - **Escritor Iceberg:** recibe lotes Arrow, agrega las columnas de metadata y hace append a bronze vía **PyIceberg** contra el catálogo REST. Antes guarda el crudo en landing.
-- **Estado incremental:** watermark o cursor por source, guardado en `dmf_meta.state`. Se actualiza **solo después** de un commit exitoso en bronze. Re-ejecutar el mismo intervalo no rompe nada (bronze es append con `_batch_id`; silver deduplica).
+- **Estado incremental:** watermark o cursor por source, guardado en `ducto_meta.state`. Se actualiza **solo después** de un commit exitoso en bronze. Re-ejecutar el mismo intervalo no rompe nada (bronze es append con `_batch_id`; silver deduplica).
 - **Contratos de esquema:**
   - `evolve`: agrega columnas nuevas.
   - `freeze`: falla si cambia el esquema.
   - `discard_new_columns`: ignora las columnas nuevas.
   - Un cambio de tipo incompatible siempre falla.
-- **Registro de corridas:** `dmf_meta.runs` guarda source/sink, inicio, fin, filas, estado y error. También se muestra en Evidence como página de salud del pipeline.
-- **CLI `dmf`:**
-  - `dmf validate`: valida todos los YAML.
-  - `dmf run source <name>`, con opciones `--from`/`--to` para backfill.
-  - `dmf run sink <name>`.
-  - `dmf list`.
-  - `dmf state show|reset <name>`.
+- **Registro de corridas:** `ducto_meta.runs` guarda source/sink, inicio, fin, filas, estado y error. También se muestra en Evidence como página de salud del pipeline.
+- **CLI `ducto`:**
+  - `ducto validate`: valida todos los YAML.
+  - `ducto run source <name>`, con opciones `--from`/`--to` para backfill.
+  - `ducto run sink <name>`.
+  - `ducto list`.
+  - `ducto state show|reset <name>`.
 
   Airflow solo invoca esta CLI o su API Python. El motor se prueba y se usa sin Airflow.
 
@@ -190,7 +191,7 @@ Todo YAML se valida con modelos **Pydantic**. De ellos se exporta un **JSON Sche
 |---|---|---|
 | `file` | CSV y JSON/JSONL desde S3/MinIO por patrón glob; delimitador, encoding, header; registro de archivos ya procesados (por clave + ETag) | Excel, XML, archivos comprimidos anidados, SFTP como fuente |
 | `rest_api` | GET; auth `none`, `api_key` (header o query), `bearer`; paginación `page`, `offset` y `cursor` (incluye el header `Link`); `records_path` JSONPath; reintentos con backoff ante 429/5xx; rate limit simple | OAuth2 con refresh, GraphQL, POST de búsqueda, paginación por rango de fechas automática |
-| sink `rest_api` | POST/PUT en lotes, mapeo de campos, reintentos, dead letter en `dmf_meta.dead_letter` | Transformaciones complejas en el mapeo, upsert con lectura previa |
+| sink `rest_api` | POST/PUT en lotes, mapeo de campos, reintentos, dead letter en `ducto_meta.dead_letter` | Transformaciones complejas en el mapeo, upsert con lectura previa |
 | sink `file` | Escribe CSV o Parquet a un bucket/prefijo (S3/MinIO) particionado por fecha de corrida | SFTP (posible extensión futura) |
 
 ## 7. Caso de uso: energía + capa financiera
@@ -254,7 +255,7 @@ Páginas:
 1. Producción por cuenca y operadora (serie temporal, convencional vs. no convencional).
 2. Valorización en USD y ARS.
 3. Declinación de pozos.
-4. Salud del pipeline (`dmf_meta.runs`: últimas corridas, filas, fallas).
+4. Salud del pipeline (`ducto_meta.runs`: últimas corridas, filas, fallas).
 
 **Publicación** (decisión de diseño): GitHub Pages no tiene acceso a MinIO. Por eso un paso del pipeline **exporta un snapshot agregado de gold** (pocos MB, en DuckDB o Parquet) a la carpeta de datos de Evidence. Ese snapshot se versiona en el repo y el build de GitHub Actions publica el sitio estático.
 
@@ -262,20 +263,20 @@ La actualización es **manual** (criterio de diseño): un comando exporta el sna
 
 ## 8. Orquestación
 
-- **Proyecto Astro** dentro del repo (`orchestration/`, con `dags/`, `include/`, `Dockerfile` y `requirements.txt`). La imagen instala el paquete `dmf` y el proyecto dbt.
+- **Proyecto Astro** dentro del repo (`orchestration/`, con `dags/`, `include/`, `Dockerfile` y `requirements.txt`). La imagen instala el paquete `ducto` y el proyecto dbt.
 - **Generador de DAGs:**
   - Lee `pipelines/sources/*.yaml` y `pipelines/sinks/*.yaml` y crea un DAG por source y uno por sink.
   - Cada DAG de source publica un **Asset** (`bronze.<tabla>`).
   - Un DAG de transformación, con **Cosmos** (`DbtTaskGroup`), se dispara por esos Assets y publica Assets de gold.
   - Los sinks se disparan por los Assets de gold que declaran en `depends_on`.
 - `max_active_runs=1` por source, para no pisar el estado incremental.
-- Credenciales: Airflow pasa las variables de entorno; `dmf` resuelve `${secret:...}`. No se usan Connections de Airflow para los YAML, para que el motor siga siendo independiente del orquestador.
+- Credenciales: Airflow pasa las variables de entorno; `ducto` resuelve `${secret:...}`. No se usan Connections de Airflow para los YAML, para que el motor siga siendo independiente del orquestador.
 
 ## 9. Estructura del repo (propuesta)
 
 ```
-data-mini-framework/
-├── dmf/                        # paquete Python del motor
+caudal-lakehouse/
+├── ducto/                        # paquete Python del motor
 │   ├── spec/                   # modelos Pydantic + export JSON Schema
 │   ├── connectors/             # file, rest_api
 │   ├── sinks/                  # rest_api, file
@@ -285,7 +286,7 @@ data-mini-framework/
 │   └── cli.py
 ├── pipelines/
 │   ├── connections/  sources/  sinks/
-├── dbt/                        # proyecto dbt (staging/silver → gold/marts)
+├── transform/                  # proyecto dbt `caudal_transform` (staging/silver → gold/marts)
 ├── orchestration/              # proyecto Astro (dags/, include/, Dockerfile, docker-compose.override.yml)
 ├── dashboard/                  # proyecto Evidence (+ snapshot de datos)
 ├── mock_api/                   # API simulada (paginación page/cursor + receptor de sinks)
@@ -302,7 +303,7 @@ data-mini-framework/
 - **Integración:** un `source` de punta a punta contra MinIO + Lakekeeper reales (en Docker), con verificación de filas en bronze y del estado.
 - **CI en GitHub Actions** en cada PR:
   - `ruff` y tests unitarios.
-  - `dmf validate` sobre todos los YAML.
+  - `ducto validate` sobre todos los YAML.
   - `dbt build` contra un set de datos chico (fixtures). Usa un target `ci` de dbt que lee fixtures como tablas DuckDB locales, sin Iceberg, MinIO ni Lakekeeper. La lectura y escritura real a Iceberg se cubre en los tests de integración locales (criterio de diseño).
   - Test que detecta hosts, puertos o rutas locales embebidos en el código (ver objetivo 6).
 - **Documentación:**
@@ -317,14 +318,14 @@ data-mini-framework/
 | **Escritura Iceberg desde DuckDB/dbt inmadura** | Silver/gold no se pueden materializar como Iceberg | **Fase 1 = prueba de concepto** con criterio de éxito: dbt-duckdb lee bronze Iceberg y escribe un modelo incremental en Iceberg vía Lakekeeper. **Plan B:** silver y gold se materializan con DuckDB y se registran en Iceberg vía PyIceberg (dbt `post-hook` o paso del motor). Si tampoco funciona, gold queda en un archivo DuckDB/Parquet y Iceberg en bronze/silver |
 | Alcance del motor propio | No llegar a gold | Alcance fijo (6.3) y el roadmap llega a gold antes de los sinks |
 | APIs públicas cambian o se caen | Falla la ingesta | Reintentos; la API simulada cubre los tests; `lookback` incremental |
-| Recursos de la máquina (Airflow + MinIO + Lakekeeper + DuckDB en WSL2) | Lentitud | Limitar la memoria de WSL; correr `dmf` sin Airflow durante el desarrollo |
+| Recursos de la máquina (Airflow + MinIO + Lakekeeper + DuckDB en WSL2) | Lentitud | Limitar la memoria de WSL; correr `ducto` sin Airflow durante el desarrollo |
 | Integración de servicios extra con Astro CLI | Dos comandos para levantar | Verificación en la Fase 0; fallback a compose separado |
 
 ## 12. Roadmap por fases (resumen; el detalle va en el plan)
 
 0. **Entorno:** WSL2 + Docker Desktop + `uv` + Astro CLI; MinIO + Lakekeeper arriba; verificación.
 1. **Prueba de concepto Iceberg:** PyIceberg escribe bronze; dbt-duckdb lee y escribe silver/gold en Iceberg. Se decide plan A o B.
-2. **Núcleo de dmf + conector `file`:** spec, CLI, landing, escritor bronze, estado, runs; ingesta de la producción por pozo.
+2. **Núcleo de ducto + conector `file`:** spec, CLI, landing, escritor bronze, estado, runs; ingesta de la producción por pozo.
 3. **Conector `rest_api` + API simulada:** BCRA y EIA; tres paginaciones.
 4. **dbt silver → gold:** modelo de la sección 7.2 con tests y contratos.
 5. **Orquestación:** proyecto Astro, generador de DAGs, Cosmos, Assets.
@@ -349,7 +350,7 @@ data-mini-framework/
 
 **Propuesto por Claude como criterio de diseño** (corregible):
 - Catálogo REST con Lakekeeper.
-- Tablas de metadatos en Iceberg (`dmf_meta`).
+- Tablas de metadatos en Iceberg (`ducto_meta`).
 - Estado actualizado después del commit.
 - API simulada para cubrir paginaciones.
 - Snapshot versionado para Evidence.

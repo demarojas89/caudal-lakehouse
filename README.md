@@ -1,6 +1,6 @@
-# data-mini-framework
+# caudal-lakehouse
 
-Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio: ingesta y egreso declarativos en YAML (motor `dmf`), lakehouse Iceberg (MinIO + Lakekeeper), transformaciones dbt + DuckDB, orquestación Airflow 3 (Astro CLI) y dashboard Evidence.
+Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio: ingesta y egreso declarativos en YAML (motor `ducto`), lakehouse Iceberg (MinIO + Lakekeeper), transformaciones dbt + DuckDB, orquestación Airflow 3 (Astro CLI) y dashboard Evidence.
 
 Caso de uso: producción de petróleo y gas de Argentina valorizada en USD/ARS.
 
@@ -11,11 +11,11 @@ Caso de uso: producción de petróleo y gas de Argentina valorizada en USD/ARS.
 - [`uv`](https://docs.astral.sh/uv/) con Python 3.12.
 - Astro CLI.
 
-El repo vive en el filesystem de Linux (`~/projects/data-mini-framework`), nunca bajo `/mnt/c`.
+El repo vive en el filesystem de Linux (`~/projects/caudal-lakehouse`), nunca bajo `/mnt/c`.
 
 ## Arranque
 
-Una sola vez, para que el endpoint S3 local (`dmf-minio`) resuelva también desde WSL:
+Una sola vez, para que el endpoint S3 local (`caudal-minio`) resuelva también desde WSL:
 
 ```bash
 sudo bash scripts/setup/configure-hosts-wsl.sh
@@ -33,5 +33,5 @@ uv run pytest -v
 
 ## Documentación
 
-- Diseño: `docs/superpowers/specs/2026-12-02-data-mini-framework-design.md`
+- Diseño: `docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md`
 - Roadmap: `docs/PLAN.md`

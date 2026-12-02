@@ -1,5 +1,5 @@
 [project]
-name = "data-mini-framework"
+name = "caudal-lakehouse"
 version = "0.1.0"
 description = "Framework de datos de punta a punta: ingesta/egreso declarativos, lakehouse Iceberg, dbt + DuckDB."
 readme = "README.md"

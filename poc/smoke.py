@@ -11,7 +11,7 @@ from pyarrow import fs
 
 from poc.settings import Settings, load_catalog
 
-EXPECTED_NAMESPACES = {"bronze", "silver", "gold", "dmf_meta"}
+EXPECTED_NAMESPACES = {"bronze", "silver", "gold", "ducto_meta"}
 WAREHOUSE_BUCKET = "warehouse"
 
 

@@ -8,16 +8,16 @@
 
 **Tech Stack:** WSL2 Ubuntu, Docker Desktop, `uv`, Python 3.12, PyIceberg (`pyarrow`, `s3fs`), DuckDB (extensiones `iceberg` y `httpfs`), dbt-core + dbt-duckdb, pytest, MinIO, Lakekeeper, Postgres, Astro CLI.
 
-**Spec:** `docs/superpowers/specs/2026-12-02-data-mini-framework-design.md` (secciones 3, 5, 11 y 12). Roadmap: `docs/PLAN.md`.
+**Spec:** `docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md` (secciones 3, 5, 11 y 12). Roadmap: `docs/PLAN.md`.
 
 ## Global Constraints
 
-- Todos los comandos se ejecutan **dentro de Ubuntu (WSL2)**, con el repo en el filesystem Linux (`~/projects/data-mini-framework`). Nunca en `/mnt/c/...`.
+- Todos los comandos se ejecutan **dentro de Ubuntu (WSL2)**, con el repo en el filesystem Linux (`~/projects/caudal-lakehouse`). Nunca en `/mnt/c/...`.
 - No se instala Python en Windows. Python lo maneja `uv` (versión fijada en `.python-version`: `3.12`).
 - Puertos reservados para Astro CLI: **8080** (UI de Airflow) y **5432** (base de metadata). Ningún servicio del compose local los publica en el host.
 - Puertos del compose local: MinIO API `9000`, consola MinIO `9001`, Lakekeeper `8181`. El Postgres de Lakekeeper **no** se publica.
 - Buckets: `landing`, `landing-drop`, `warehouse`, `partner-exports`. Warehouse de Lakekeeper: `lake`, sobre `s3://warehouse/`.
-- Namespaces Iceberg: `bronze`, `silver`, `gold`, `dmf_meta`.
+- Namespaces Iceberg: `bronze`, `silver`, `gold`, `ducto_meta`.
 - Ningún secreto en el repo. Credenciales locales en `.env` (ignorado por git). `.env.example` lleva solo valores de desarrollo local, generados para este proyecto.
 - Las variables de entorno son la única fuente de endpoints y credenciales: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `ICEBERG_CATALOG_URI`, `ICEBERG_WAREHOUSE`. El código no embebe hosts ni puertos.
 - Las versiones de imágenes y librerías se fijan, nunca se usa `latest`. El implementador elige las versiones estables vigentes y las anota en el ADR-001.
@@ -38,10 +38,10 @@ Tarea manual con verificación. No lleva TDD.
 
 **Files:**
 - Create: `.gitignore`, `.python-version`, `README.md` (mínimo: requisitos y arranque)
-- Move: el contenido actual de `C:\Users\david\Desktop\Projects\data-mini-framework` (solo `docs/`) a `~/projects/data-mini-framework` en Ubuntu
+- Move: el contenido actual de `C:\Users\david\Desktop\Projects\data-mini-framework` (solo `docs/`) a `~/projects/caudal-lakehouse` en Ubuntu
 
 **Interfaces:**
-- Produces: repo git en `~/projects/data-mini-framework`, y las herramientas `docker`, `uv` y `astro` disponibles en el shell de Ubuntu.
+- Produces: repo git en `~/projects/caudal-lakehouse`, y las herramientas `docker`, `uv` y `astro` disponibles en el shell de Ubuntu.
 
 - [ ] **Step 1: Docker Desktop.** Instalarlo en Windows con "Use WSL 2 based engine" y activar *Settings → Resources → WSL integration → Ubuntu*.
   Verificar en Ubuntu: `docker run --rm hello-world` → imprime "Hello from Docker!".
@@ -51,7 +51,7 @@ Tarea manual con verificación. No lleva TDD.
   Verificar: `uv --version` y `uv run --python 3.12 python --version` → `Python 3.12.x`.
 - [ ] **Step 4: Astro CLI** (build Linux). Seguir la guía oficial de instalación para Linux.
   Verificar: `astro version` imprime una versión.
-- [ ] **Step 5: Repo.** Crear `~/projects/data-mini-framework` y copiar `docs/` desde `/mnt/c/Users/david/Desktop/Projects/data-mini-framework/docs`. Después `git init -b main`, más `.python-version` (`3.12`) y un `.gitignore` que incluya `.env`, `.venv/`, `__pycache__/`, `target/`, `dbt_packages/`, `logs/`, `*.duckdb` y `.pytest_cache/`.
+- [ ] **Step 5: Repo.** Crear `~/projects/caudal-lakehouse` y copiar `docs/` desde `/mnt/c/Users/david/Desktop/Projects/data-mini-framework/docs`. Después `git init -b main`, más `.python-version` (`3.12`) y un `.gitignore` que incluya `.env`, `.venv/`, `__pycache__/`, `target/`, `dbt_packages/`, `logs/`, `*.duckdb` y `.pytest_cache/`.
   Verificar: `git status` lista `docs/`, `.gitignore` y `.python-version`.
 - [ ] **Step 6: Commit.**
 
@@ -60,7 +60,7 @@ git add .
 git commit -m "chore: inicializa repo con diseño y roadmap"
 ```
 
-> Para seguir trabajando con Claude Code: abrir la carpeta `\\wsl.localhost\Ubuntu\home\<usuario>\projects\data-mini-framework`, o lanzar la sesión desde Ubuntu.
+> Para seguir trabajando con Claude Code: abrir la carpeta `\\wsl.localhost\Ubuntu\home\<usuario>\projects\caudal-lakehouse`, o lanzar la sesión desde Ubuntu.
 
 ---
 
@@ -70,7 +70,7 @@ git commit -m "chore: inicializa repo con diseño y roadmap"
 - Create: `infra/local/docker-compose.yml`
 - Create: `infra/local/bootstrap.sh` (crea buckets, hace el bootstrap de Lakekeeper, crea el warehouse `lake` y los namespaces)
 - Create: `.env.example`
-- Create: `pyproject.toml` (proyecto `data-mini-framework`, `requires-python = ">=3.12"`; dependencias `pyiceberg[pyarrow,s3fs]`, `duckdb`; dev: `pytest`, `ruff`; marker `integration` registrado)
+- Create: `pyproject.toml` (proyecto `caudal-lakehouse`, `requires-python = ">=3.12"`; dependencias `pyiceberg[pyarrow,s3fs]`, `duckdb`; dev: `pytest`, `ruff`; marker `integration` registrado)
 - Create: `poc/__init__.py`, `poc/settings.py`, `poc/smoke.py`
 - Test: `tests/poc/test_smoke.py`
 
@@ -78,7 +78,7 @@ git commit -m "chore: inicializa repo con diseño y roadmap"
 - Produces:
   - `poc.settings.Settings`: dataclass con `s3_endpoint`, `s3_access_key`, `s3_secret_key`, `s3_region`, `catalog_uri` y `warehouse`, todos `str`. Se carga con `Settings.from_env() -> Settings`, que lanza `KeyError` con el nombre de la variable faltante.
   - `poc.settings.load_catalog(settings: Settings) -> pyiceberg.catalog.Catalog`: catálogo REST con las propiedades `s3.endpoint`, `s3.access-key-id`, `s3.secret-access-key`, `s3.region` y `s3.path-style-access=true`.
-  - `poc.smoke.main() -> int`: devuelve 0 si puede listar los namespaces y encuentra `bronze`, `silver`, `gold` y `dmf_meta`; devuelve 1 si no. Ejecutable con `uv run python -m poc.smoke`.
+  - `poc.smoke.main() -> int`: devuelve 0 si puede listar los namespaces y encuentra `bronze`, `silver`, `gold` y `ducto_meta`; devuelve 1 si no. Ejecutable con `uv run python -m poc.smoke`.
 
 - [ ] **Step 1: Compose.** Escribir `docker-compose.yml` con los servicios:
   - `minio`: puertos 9000 y 9001.
@@ -285,7 +285,7 @@ git commit -m "feat(poc): silver incremental con rectificaciones sobre Iceberg"
 
 **Files:**
 - Create: `docs/adr/0001-escritura-iceberg.md`
-- Modify: `docs/superpowers/specs/2026-12-02-data-mini-framework-design.md` (sección 11, fila "Escritura Iceberg": se reemplaza la mitigación por el resultado y un link al ADR)
+- Modify: `docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md` (sección 11, fila "Escritura Iceberg": se reemplaza la mitigación por el resultado y un link al ADR)
 - Modify: `docs/PLAN.md` (marcar las fases 0 y 1 como hechas y anotar el plan elegido)
 
 - [ ] **Step 1: Escribir el ADR-001** con:

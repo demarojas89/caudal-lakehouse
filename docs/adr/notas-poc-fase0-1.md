@@ -32,7 +32,7 @@ Resultado: **sin conflicto.** Con el compose local arriba, `astro dev start` (As
 - El compose publica `9000`, `9001` y `8181`. El Postgres de Lakekeeper no publica puertos.
 - Con los dos stacks arriba, `python -m poc.smoke` devolvió OK y WSL quedó con ~5 GB disponibles (de 7,5 GB).
 
-## Endpoint S3 único: `dmf-minio` (Task 3, 2026-12-02)
+## Endpoint S3 único: `caudal-minio` (Task 3, 2026-12-02)
 
 **Problema.** El riesgo anotado en la Task 2 se confirmó. Lakekeeper devuelve en la config de cada tabla el `s3.endpoint` del storage profile del warehouse (con cualquier valor de `X-Iceberg-Access-Delegation`), y PyIceberg lo aplica por encima de la config del cliente (`{**config del cliente, **config del servidor}`). Con el endpoint `http://minio:9000`, los clientes que corren en WSL fallaban con `EndpointConnectionError`, porque ese nombre solo existe en la red de Docker.
 
@@ -46,11 +46,11 @@ Resultado: **sin conflicto.** Con el compose local arriba, `astro dev start` (As
 | D. Desarrollo dentro de un contenedor | ✅ | ✅ | ✅ | Cambia el flujo de trabajo (loop más lento) |
 
 **Decisión: A.**
-- El servicio MinIO tiene el alias de red `dmf-minio`.
-- En WSL, `scripts/setup/configure-hosts-wsl.sh` agrega `127.0.0.1 dmf-minio` a `/etc/hosts` y pone `generateHosts=false` en `/etc/wsl.conf`.
-- `S3_ENDPOINT=http://dmf-minio:9000` es el único endpoint: lo usan los clientes y también el storage profile del warehouse. Desaparece `LAKEKEEPER_S3_ENDPOINT`.
+- El servicio MinIO tiene el alias de red `caudal-minio`.
+- En WSL, `scripts/setup/configure-hosts-wsl.sh` agrega `127.0.0.1 caudal-minio` a `/etc/hosts` y pone `generateHosts=false` en `/etc/wsl.conf`.
+- `S3_ENDPOINT=http://caudal-minio:9000` es el único endpoint: lo usan los clientes y también el storage profile del warehouse. Desaparece `LAKEKEEPER_S3_ENDPOINT`.
 - El catálogo sigue siendo la fuente de verdad sobre dónde viven los datos, igual que en AWS, donde el endpoint de S3 es un DNS público y el problema no existe.
-- Para la fase de orquestación, los contenedores de Astro tienen que unirse a la red del compose para resolver `dmf-minio`.
+- Para la fase de orquestación, los contenedores de Astro tienen que unirse a la red del compose para resolver `caudal-minio`.
 
 Nota: `signer.uri` sale del `Host` del request (`http://localhost:8181/catalog/` desde WSL), así que no tiene el mismo problema.
 
