@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: lake
+    schema: "{{ var('bronze_schema', 'bronze') }}"
+    description: Datos crudos escritos por ducto (append, columnas de CSV como texto).
+    tables:
+      - name: energia__produccion_pozos
+        identifier: "{{ var('bronze_produccion', 'energia__produccion_pozos') }}"
+        description: >
+          Producción por pozo (Capítulo IV, Secretaría de Energía), un CSV por año. Un año
+          republicado se agrega entero otra vez; silver se queda con la última versión.

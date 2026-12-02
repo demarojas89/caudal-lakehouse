@@ -1,0 +1,19 @@
+name: caudal_transform
+version: "0.1.0"
+config-version: 2
+profile: caudal
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target"]
+
+# Los namespaces se pueden cambiar con --vars (los tests de integración usan los suyos):
+# bronze_schema, silver_schema y bronze_produccion. Los valores por defecto van en cada var(),
+# porque dbt_project.yml se renderiza antes de leer su propio bloque `vars`.
+
+models:
+  caudal_transform:
+    silver:
+      +database: lake
+      +schema: "{{ var('silver_schema', 'silver') }}"

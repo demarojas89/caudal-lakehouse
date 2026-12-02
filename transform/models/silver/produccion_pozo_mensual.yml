@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: produccion_pozo_mensual
+    description: >
+      Producción mensual de petróleo (m³), gas (miles de m³) y agua (m³) por pozo, tipada desde
+      bronze. Una fila por (idpozo, anio, mes) con la última versión publicada.
+    columns:
+      - name: idpozo
+        data_tests: [not_null]
+      - name: anio
+        data_tests: [not_null]
+      - name: mes
+        data_tests: [not_null]
+      - name: prod_gas
+        description: NULL cuando el dato no se informó (no se convierte en 0).

@@ -6,3 +6,4 @@ dbt_packages/
 logs/
 *.duckdb
 .pytest_cache/
+transform/.user.yml
