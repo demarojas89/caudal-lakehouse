@@ -105,4 +105,25 @@ La estrategia se elige con la variable dbt `silver_incremental_strategy`.
 
 **Limitación:** `dbt run --full-refresh` falla con el mismo error de la Task 4 ("mixes table updates with rename/drop requests"), porque la materialización incremental de dbt-duckdb reconstruye con tabla intermedia + rename. Mientras tanto, para reconstruir: borrar la tabla en el catálogo y correr dbt (la primera corrida hace `CREATE TABLE AS` directo). Si hace falta, se puede extender `iceberg_table` o sobrescribir la incremental para el caso full-refresh.
 
-**Medición con datos reales:** pendiente. No se pudo descargar el CSV de 2024 desde esta sesión: `datos.energia.gob.ar` rechaza la conexión en los puertos 80 y 443 desde el sandbox, aunque el resto de internet anda.
+## Medición con datos reales (Task 5, Step 5, 2026-12-02)
+
+**Dataset.** "Producción de Pozos de Gas y Petróleo – 2021" (Capítulo IV, Secretaría de Energía, CC BY 4.0): 961.051 filas, 38 columnas, 290 MB en CSV UTF-8 con BOM. `datos.energia.gob.ar` estaba caído (también desde la red del usuario), así que se usó la captura del archivo oficial en Internet Archive del 2022-06-08 (`web.archive.org/web/20220608205736id_/…/produccin-de-pozos-de-gas-y-petrleo-2021.csv`), cuando el año ya estaba cerrado. Las capturas de 2024 y 2025 están en el índice pero no se pueden descargar.
+
+**Preparación.** Solo se renombra `areayacimiento` → `yacimiento`. Bronze recibe las 38 columnas, con el ancho real del dataset. Script: `poc/medicion.py`. Cada fase corre en su propio proceso con `/usr/bin/time -v`.
+
+**Máquina.** WSL2 con 8 GB y 16 vCPU; MinIO y Lakekeeper locales.
+
+| Fase | Filas | Tiempo de la operación | Tiempo total del proceso | Memoria pico (RSS) |
+|---|---|---|---|---|
+| Append a bronze (`append_csv`) | 961.051 | 1,7 s | 3,3 s | 1,49 GB |
+| Silver, primera corrida (`CREATE TABLE AS`) | 961.051 | 2,6 s | 4,6 s | 1,19 GB |
+| Append a bronze del mismo año otra vez (republicación) | 961.051 | 1,7 s | 3,2 s | 1,50 GB |
+| Silver incremental (`merge` 961k sobre 961k) | 961.051 | 3,3 s | 5,8 s | 1,56 GB |
+
+La memoria de las fases de silver incluye releer silver completo con PyIceberg para contar filas. En 2021 no hay claves (pozo, año, mes) duplicadas: silver queda con las mismas filas que bronze, y el merge del año repetido deja un solo snapshot `overwrite`.
+
+**Lectura.** Un año entero de producción por pozo entra holgado en un solo nodo con DuckDB, en segundos y con menos de 2 GB. Esto confirma la elección de un solo nodo del diseño. La memoria de bronze está dominada por leer el CSV entero en memoria con pyarrow. Para cargar varios años juntos conviene leer por lotes (`open_csv` en streaming), pero queda para la Fase 2.
+
+**Hallazgo.** pyarrow infiere los timestamps del CSV (`fechaingreso`) como `timestamp[ns]` y PyIceberg los rechaza, porque Iceberg v2 solo admite microsegundos. `append_csv` ahora los castea a `timestamp[us]`. Test: `test_bronze_admite_timestamps_del_csv`.
+
+**Riesgo para la ingesta (Fase 2).** La fuente oficial puede estar caída varios días. El motor de ingesta tiene que reintentar, conservar el último dato bueno y alertar, sin romper el pipeline.

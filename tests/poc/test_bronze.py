@@ -22,3 +22,12 @@ def test_bronze_preserva_texto_no_ascii(catalog):
     append_csv(catalog, "bronze.poc_produccion", LOTE1, "b1")
     t = catalog.load_table("bronze.poc_produccion").scan().to_arrow()
     assert "Compañía Neuquina Ñandú" in t["empresa"].to_pylist()
+
+
+@pytest.mark.integration
+def test_bronze_admite_timestamps_del_csv(catalog):
+    # pyarrow infiere timestamp[ns]; Iceberg v2 solo admite microsegundos.
+    con_fechas = FIXTURES / "produccion_con_fechas.csv"
+    assert append_csv(catalog, "bronze.poc_produccion", con_fechas, "b1") == 2
+    t = catalog.load_table("bronze.poc_produccion").scan().to_arrow()
+    assert str(t["fechaingreso"][0].as_py()) == "2021-02-19 09:03:42.791525"

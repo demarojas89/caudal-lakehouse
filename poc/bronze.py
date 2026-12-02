@@ -12,7 +12,15 @@ from pyiceberg.exceptions import NoSuchTableError
 
 
 def _read_csv(csv_path: Path) -> pa.Table:
-    return csv.read_csv(csv_path, read_options=csv.ReadOptions(encoding="utf-8"))
+    table = csv.read_csv(csv_path, read_options=csv.ReadOptions(encoding="utf-8"))
+    # pyarrow infiere los timestamps como nanosegundos; Iceberg v2 solo admite microsegundos.
+    schema = pa.schema(
+        f.with_type(pa.timestamp("us", tz=f.type.tz))
+        if pa.types.is_timestamp(f.type) and f.type.unit == "ns"
+        else f
+        for f in table.schema
+    )
+    return table.cast(schema)
 
 
 def append_csv(catalog: Catalog, table: str, csv_path: Path, batch_id: str) -> int:
