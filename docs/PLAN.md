@@ -5,8 +5,8 @@
 
 | # | Fase | Entregable | Criterio de aceptación | Depende de | Plan detallado |
 |---|---|---|---|---|---|
-| 0 | **Entorno** | WSL2 + Docker Desktop + `uv` + Astro CLI; repo en el filesystem Linux; MinIO + Lakekeeper levantados | `docker run hello-world`, `uv --version` y `astro version` funcionan en Ubuntu; el smoke test crea y lista una tabla Iceberg | — | [fase 0-1](superpowers/plans/2026-12-02-fase0-1-entorno-y-poc-iceberg.md) |
-| 1 | **Prueba de concepto Iceberg** | Bronze escrito con PyIceberg; dbt-duckdb lee bronze y materializa silver (incremental con rectificación) en Iceberg | Los tests de integración de la PoC pasan y queda **ADR-001** con la decisión plan A / B / C | 0 | [fase 0-1](superpowers/plans/2026-12-02-fase0-1-entorno-y-poc-iceberg.md) |
+| 0 | ✅ **Entorno** | WSL2 + Docker Desktop + `uv` + Astro CLI; repo en el filesystem Linux; MinIO + Lakekeeper levantados | `docker run hello-world`, `uv --version` y `astro version` funcionan en Ubuntu; el smoke test crea y lista una tabla Iceberg | — | [fase 0-1](superpowers/plans/2026-12-02-fase0-1-entorno-y-poc-iceberg.md) |
+| 1 | ✅ **Prueba de concepto Iceberg** | Bronze escrito con PyIceberg; dbt-duckdb lee bronze y materializa silver (incremental con rectificación) en Iceberg | Los tests de integración de la PoC pasan y queda **ADR-001** con la decisión plan A / B / C | 0 | [fase 0-1](superpowers/plans/2026-12-02-fase0-1-entorno-y-poc-iceberg.md) |
 | 2 | **Núcleo ducto + conector `file`** | Spec Pydantic + JSON Schema, CLI (`validate`, `run source`, `list`, `state`), perfiles `local`/`aws`, landing, escritor bronze, `ducto_meta.state` y `runs`, conector `file` | Una ingesta de los CSV de producción (desde 2018) termina en bronze; re-ejecutar no duplica en silver; el test anti-hardcoding pasa | 1 | pendiente |
 | 3 | **Conector `rest_api` + API simulada** | Paginación `page`, `offset` y `cursor` (incluye `Link`); auth `none`, `api_key` y `bearer`; reintentos; API simulada; sources BCRA (A 3500) y EIA (Brent, Henry Hub) | Las tres paginaciones probadas contra la API simulada; BCRA y EIA cargan a bronze de forma incremental | 2 | pendiente |
 | 4 | **dbt silver → gold** | Modelos de la sección 7.2 del diseño, con tests, contratos y supuestos documentados | `dbt build` en verde (local con Iceberg y target `ci` con fixtures) | 1, 2, 3 | pendiente |
@@ -19,7 +19,8 @@
 
 ## Puntos de decisión
 
-- **Fin de la Fase 1:** ADR-001 elige entre tres caminos, y los planes de las fases 2, 4 y 6 se escriben en consecuencia:
+- **Fin de la Fase 1 — decidido: plan A** ([ADR-001](adr/0001-escritura-iceberg.md)). Fases 0 y 1 completas el 2026-12-02.
+- **Fin de la Fase 1 (contexto):** ADR-001 elige entre tres caminos, y los planes de las fases 2, 4 y 6 se escriben en consecuencia:
   - **Plan A:** dbt-duckdb escribe Iceberg directo.
   - **Plan B:** DuckDB materializa y PyIceberg registra en Iceberg.
   - **Plan C:** gold queda en DuckDB/Parquet e Iceberg solo en bronze y silver.

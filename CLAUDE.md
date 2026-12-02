@@ -23,7 +23,8 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 1, Task 4 completa: dbt-duckdb lee bronze y escribe silver en Iceberg (plan A para tablas) con la materialización propia `iceberg_table`. Warehouse sin remote signing ni STS (bug de PyIceberg). Detalle en las notas del ADR.
 - Fase 1, Task 5 completa: silver incremental con `merge` (plan A confirmado) y medición con 2021 real (961k filas, segundos, <1,6 GB).
 - Proyecto renombrado (2026-12-02): **caudal-lakehouse** (antes `data-mini-framework`), motor y CLI **`ducto`** (antes `dmf`), proyecto dbt en `transform/` (`caudal_transform`), namespace `ducto_meta`, endpoint `caudal-minio`. La PoC (`poc/dbt_poc`) conserva su nombre.
-- Siguiente: Task 6 (ADR-001 a partir de `docs/adr/notas-poc-fase0-1.md`).
+- Fase 1, Task 6 completa: **ADR-001 aceptado, plan A** (`docs/adr/0001-escritura-iceberg.md`). Fases 0 y 1 cerradas.
+- Siguiente: escribir el plan detallado de la Fase 2 (núcleo `ducto` + conector `file`) con `superpowers:writing-plans`, según las consecuencias del ADR-001.
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas

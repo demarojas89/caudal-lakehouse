@@ -315,7 +315,7 @@ caudal-lakehouse/
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| **Escritura Iceberg desde DuckDB/dbt inmadura** | Silver/gold no se pueden materializar como Iceberg | **Fase 1 = prueba de concepto** con criterio de éxito: dbt-duckdb lee bronze Iceberg y escribe un modelo incremental en Iceberg vía Lakekeeper. **Plan B:** silver y gold se materializan con DuckDB y se registran en Iceberg vía PyIceberg (dbt `post-hook` o paso del motor). Si tampoco funciona, gold queda en un archivo DuckDB/Parquet y Iceberg en bronze/silver |
+| **Escritura Iceberg desde DuckDB/dbt inmadura** | Silver/gold no se pueden materializar como Iceberg | **Resuelto en la Fase 1: plan A.** dbt-duckdb lee bronze y escribe silver (tabla e incremental `merge` con rectificaciones) en Iceberg vía Lakekeeper, con una materialización propia `iceberg_table` en lugar de `table`. Ver [ADR-001](../../adr/0001-escritura-iceberg.md) |
 | Alcance del motor propio | No llegar a gold | Alcance fijo (6.3) y el roadmap llega a gold antes de los sinks |
 | APIs públicas cambian o se caen | Falla la ingesta | Reintentos; la API simulada cubre los tests; `lookback` incremental |
 | Recursos de la máquina (Airflow + MinIO + Lakekeeper + DuckDB en WSL2) | Lentitud | Limitar la memoria de WSL; correr `ducto` sin Airflow durante el desarrollo |
