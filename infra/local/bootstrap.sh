@@ -20,7 +20,7 @@ set -a
 source "$ENV_FILE"
 set +a
 
-for var in S3_ACCESS_KEY S3_SECRET_KEY S3_REGION LAKEKEEPER_S3_ENDPOINT ICEBERG_CATALOG_URI ICEBERG_WAREHOUSE; do
+for var in S3_ACCESS_KEY S3_SECRET_KEY S3_ENDPOINT S3_REGION ICEBERG_CATALOG_URI ICEBERG_WAREHOUSE; do
   if [[ -z "${!var:-}" ]]; then
     echo "ERROR: falta la variable $var en $ENV_FILE" >&2
     exit 1
@@ -82,7 +82,7 @@ print(json.dumps({
     "storage-profile": {
         "type": "s3",
         "bucket": "$WAREHOUSE_BUCKET",
-        "endpoint": os.environ["LAKEKEEPER_S3_ENDPOINT"],
+        "endpoint": os.environ["S3_ENDPOINT"],
         "region": os.environ["S3_REGION"],
         "path-style-access": True,
         "flavor": "s3-compat",

@@ -12,6 +12,11 @@ services:
   minio:
     image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     command: server /data --console-address ":9001"
+    networks:
+      default:
+        # Nombre único del endpoint S3: resuelve igual desde los contenedores (este alias)
+        # y desde WSL (/etc/hosts → 127.0.0.1). Ver scripts/setup/configure-hosts-wsl.sh.
+        aliases: [dmf-minio]
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:?falta en .env}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?falta en .env}

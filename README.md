@@ -15,6 +15,14 @@ El repo vive en el filesystem de Linux (`~/projects/data-mini-framework`), nunca
 
 ## Arranque
 
+Una sola vez, para que el endpoint S3 local (`dmf-minio`) resuelva también desde WSL:
+
+```bash
+sudo bash scripts/setup/configure-hosts-wsl.sh
+```
+
+Después:
+
 ```bash
 cp .env.example .env
 uv sync
