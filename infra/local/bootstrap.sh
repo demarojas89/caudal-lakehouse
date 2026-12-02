@@ -70,15 +70,12 @@ else
 fi
 
 echo "==> Warehouse '$ICEBERG_WAREHOUSE'"
-code=$(http GET "$LAKEKEEPER_URL/management/v1/warehouse")
-[[ "$code" == 200 ]] || fail "no se pudo listar los warehouses" "$code"
-if python3 -c 'import json,sys; ws=json.load(open(sys.argv[1]))["warehouses"]; sys.exit(0 if any(w["name"]==sys.argv[2] for w in ws) else 1)' "$BODY_FILE" "$ICEBERG_WAREHOUSE"; then
-  echo "ya existía"
-else
-  payload=$(python3 - <<PY
+# Storage profile: los clientes (PyIceberg, DuckDB) usan sus propias credenciales S3.
+# Sin STS ni remote signing: el remote signing de PyIceberg 0.12 tiene una condición de
+# carrera (pedidos sin firmar → 403 intermitentes); ver docs/adr/notas-poc-fase0-1.md.
+storage=$(python3 - <<PY
 import json, os
 print(json.dumps({
-    "warehouse-name": os.environ["ICEBERG_WAREHOUSE"],
     "storage-profile": {
         "type": "s3",
         "bucket": "$WAREHOUSE_BUCKET",
@@ -87,6 +84,7 @@ print(json.dumps({
         "path-style-access": True,
         "flavor": "s3-compat",
         "sts-enabled": False,
+        "remote-signing-enabled": False,
     },
     "storage-credential": {
         "type": "s3",
@@ -97,6 +95,16 @@ print(json.dumps({
 }))
 PY
 )
+code=$(http GET "$LAKEKEEPER_URL/management/v1/warehouse")
+[[ "$code" == 200 ]] || fail "no se pudo listar los warehouses" "$code"
+warehouse_id=$(python3 -c 'import json,sys; ws=json.load(open(sys.argv[1]))["warehouses"]; print(next((w["id"] for w in ws if w["name"]==sys.argv[2]), ""))' "$BODY_FILE" "$ICEBERG_WAREHOUSE")
+if [[ -n "$warehouse_id" ]]; then
+  # Ya existe: se reaplica el storage profile para que los cambios de config tomen efecto.
+  code=$(http POST "$LAKEKEEPER_URL/management/v1/warehouse/$warehouse_id/storage" "$storage")
+  [[ "$code" =~ ^20[0-9]$ ]] || fail "no se pudo actualizar el storage del warehouse" "$code"
+  echo "ya existía (storage profile actualizado)"
+else
+  payload=$(python3 -c 'import json,sys,os; d=json.loads(sys.argv[1]); d["warehouse-name"]=os.environ["ICEBERG_WAREHOUSE"]; print(json.dumps(d))' "$storage")
   code=$(http POST "$LAKEKEEPER_URL/management/v1/warehouse" "$payload")
   [[ "$code" =~ ^20[0-9]$ ]] || fail "no se pudo crear el warehouse" "$code"
   echo "creado"
