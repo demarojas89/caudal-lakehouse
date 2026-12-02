@@ -1,0 +1,75 @@
+# Infra local: almacenamiento S3 (Silo, fork mantenido de MinIO) + Lakekeeper (catálogo Iceberg REST).
+# Puertos 8080 y 5432 reservados para Astro CLI: no se publican acá.
+# Uso: docker compose -f infra/local/docker-compose.yml --env-file .env up -d
+name: dmf-local
+
+x-lakekeeper-env: &lakekeeper-env
+  LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://lakekeeper:${LAKEKEEPER_DB_PASSWORD:?falta en .env}@lakekeeper-db:5432/lakekeeper
+  LAKEKEEPER__PG_ENCRYPTION_KEY: ${LAKEKEEPER_ENCRYPTION_KEY:?falta en .env}
+  LAKEKEEPER__AUTHZ_BACKEND: allowall
+
+services:
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?falta en .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?falta en .env}
+      MINIO_REGION: ${S3_REGION:?falta en .env}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+
+  lakekeeper-db:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_USER: lakekeeper
+      POSTGRES_PASSWORD: ${LAKEKEEPER_DB_PASSWORD:?falta en .env}
+      POSTGRES_DB: lakekeeper
+    volumes:
+      - lakekeeper-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakekeeper -d lakekeeper"]
+      interval: 2s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+
+  lakekeeper-migrate:
+    image: quay.io/lakekeeper/catalog:v0.15.1
+    command: ["migrate"]
+    environment: *lakekeeper-env
+    restart: "no"
+    depends_on:
+      lakekeeper-db:
+        condition: service_healthy
+
+  lakekeeper:
+    image: quay.io/lakekeeper/catalog:v0.15.1
+    command: ["serve"]
+    environment: *lakekeeper-env
+    ports:
+      - "8181:8181"
+    depends_on:
+      lakekeeper-migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 2s
+      timeout: 10s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  minio-data:
+  lakekeeper-db:

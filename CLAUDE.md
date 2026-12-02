@@ -17,8 +17,9 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 
 <!-- Actualizar al cerrar cada tarea o fase. -->
 - Diseño y plan de las Fases 0-1 aprobados (2026-12-02).
-- Fase 0, Task 1 completa: repo en `~/projects/data-mini-framework`, `uv` + Python 3.12, Astro CLI 1.48, Docker Engine 29.10 en WSL (usuario en grupo `docker`), `.wslconfig` con `memory=8GB` (requiere `wsl --shutdown` para aplicar).
-- En curso: Task 2 del plan de fases 0-1 (MinIO + Lakekeeper + smoke test).
+- Fase 0, Task 1 completa (2026-12-02): repo en `~/projects/data-mini-framework`, `uv` + Python 3.12, Astro CLI 1.48, Docker Engine 29.10 en WSL (usuario en grupo `docker`), `.wslconfig` con `memory=8GB` (requiere `wsl --shutdown` para aplicar).
+- Fase 0, Task 2 completa: compose local (Silo como MinIO, Lakekeeper 0.15.1), bootstrap idempotente y smoke test. Notas para el ADR-001 en `docs/adr/notas-poc-fase0-1.md`.
+- Siguiente: Task 3 (escritura de bronze con PyIceberg).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
