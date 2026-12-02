@@ -85,3 +85,72 @@ def schema(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(expected, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     typer.echo(f"escrito {SCHEMA_PATH}")
+
+
+ProfileOpt = typer.Option(None, "--profile", help="Perfil (por defecto DUCTO_PROFILE o local).")
+
+run_app = typer.Typer(help="Corre un source (o, más adelante, un sink).", no_args_is_help=True)
+state_app = typer.Typer(help="Estado incremental de un source.", no_args_is_help=True)
+app.add_typer(run_app, name="run")
+app.add_typer(state_app, name="state")
+
+
+def _load(project_dir: Path, profile: str | None):
+    from ducto.config import load_profile
+
+    return load_project(project_dir), load_profile(project_dir, profile)
+
+
+def _state_store(project_dir: Path, profile_name: str | None, name: str):
+    from ducto.engine import connect_catalog
+    from ducto.errors import SpecError
+    from ducto.state.store import StateStore
+
+    project, profile = _load(project_dir, profile_name)
+    if name not in project.sources:
+        raise SpecError(
+            [f"no existe el source {name!r}; disponibles: {', '.join(project.sources)}"]
+        )
+    return StateStore(connect_catalog(profile), profile.catalog.meta_namespace)
+
+
+@run_app.command("source")
+def run_source_cmd(
+    name: str, project_dir: Path = ProjectDir, profile: str | None = ProfileOpt
+) -> None:
+    """Corre un source: landing → bronze → estado."""
+    from ducto.engine import run_source
+
+    record = _guard(lambda: run_source(*_load(project_dir, profile), name))
+    summary = f"{name}: {record.units} archivos, {record.rows} filas (run {record.run_id})"
+    if record.status == "failed":
+        typer.echo(summary, err=True)
+        typer.echo(f"error: {record.error}", err=True)
+        raise typer.Exit(1)
+    typer.echo(summary)
+
+
+@state_app.command("show")
+def state_show(name: str, project_dir: Path = ProjectDir, profile: str | None = ProfileOpt) -> None:
+    """Muestra el estado incremental vigente (JSON)."""
+    state = _guard(lambda: _state_store(project_dir, profile, name).get(name))
+    typer.echo(json.dumps(state, indent=2, ensure_ascii=False, sort_keys=True))
+
+
+@state_app.command("reset")
+def state_reset(
+    name: str,
+    project_dir: Path = ProjectDir,
+    profile: str | None = ProfileOpt,
+    yes: bool = typer.Option(False, "--yes", help="No pedir confirmación."),
+) -> None:
+    """Vuelve el estado a vacío: la próxima corrida relee todo (silver deduplica)."""
+    from datetime import UTC, datetime
+
+    from ducto.state.runs import new_run_id
+
+    store = _guard(lambda: _state_store(project_dir, profile, name))
+    if not yes:
+        typer.confirm(f"¿Resetear el estado de {name}?", abort=True)
+    _guard(lambda: store.reset(name, new_run_id(datetime.now(UTC))))
+    typer.echo(f"estado de {name} reseteado")

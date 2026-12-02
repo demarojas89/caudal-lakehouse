@@ -64,3 +64,40 @@ def drop_prefix(store):
     prefix = f"tests/{uuid.uuid4().hex[:8]}/"
     yield prefix
     store.delete_prefix(DROP_BUCKET, prefix)
+
+
+FIXTURES = REPO / "tests" / "fixtures" / "energia"
+
+
+@pytest.fixture
+def test_project(tmp_path, test_ns, drop_prefix, store, base_profile):
+    """Proyecto ducto en tmp_path: perfil local con meta en `test_ns` y un source `prod_test`
+    que lee `landing-drop/<drop_prefix>produccion-*.csv` y escribe en `<test_ns>.produccion`."""
+    (tmp_path / "profiles").mkdir()
+    local = (REPO / "profiles" / "local.yaml").read_text(encoding="utf-8")
+    local = local.replace("meta_namespace: ducto_meta", f"meta_namespace: {test_ns}")
+    (tmp_path / "profiles" / "local.yaml").write_text(local, encoding="utf-8")
+    conns = tmp_path / "pipelines" / "connections"
+    srcs = tmp_path / "pipelines" / "sources"
+    conns.mkdir(parents=True)
+    srcs.mkdir(parents=True)
+    (conns / "drop_test.yaml").write_text(
+        f"kind: connection\nname: drop_test\ntype: s3\nbucket: {DROP_BUCKET}\n"
+        f"prefix: {drop_prefix}\n",
+        encoding="utf-8",
+    )
+    (srcs / "prod_test.yaml").write_text(
+        "kind: source\nname: prod_test\ntype: file\nconnection: drop_test\n"
+        "pattern: 'produccion-*.csv'\nformat: csv\nprimary_key: [idpozo, anio, mes]\n"
+        f"target: {{table: {test_ns}.produccion}}\n",
+        encoding="utf-8",
+    )
+    yield tmp_path
+    store.delete_prefix(base_profile.storage.landing_bucket, "prod_test/")
+
+
+def subir(store, drop_prefix: str, nombre: str, data: bytes | None = None) -> str:
+    """Sube un fixture (o `data`) a landing-drop con el prefijo del test. Devuelve la clave."""
+    key = f"{drop_prefix}{nombre}"
+    store.put(DROP_BUCKET, key, data if data is not None else (FIXTURES / nombre).read_bytes())
+    return key
