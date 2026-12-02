@@ -19,7 +19,8 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Diseño y plan de las Fases 0-1 aprobados (2026-12-02).
 - Fase 0, Task 1 completa (2026-12-02): repo en `~/projects/data-mini-framework`, `uv` + Python 3.12, Astro CLI 1.48, Docker Engine 29.10 en WSL (usuario en grupo `docker`), `.wslconfig` con `memory=8GB` (requiere `wsl --shutdown` para aplicar).
 - Fase 0, Task 2 completa: compose local (Silo como MinIO, Lakekeeper 0.15.1), bootstrap idempotente y smoke test. Notas para el ADR-001 en `docs/adr/notas-poc-fase0-1.md`.
-- Siguiente: Task 3 (escritura de bronze con PyIceberg).
+- Fase 1, Task 3 completa: bronze con PyIceberg (`poc/bronze.py`). Endpoint S3 único `dmf-minio` (alias en Docker + `/etc/hosts` en WSL); ver notas del ADR.
+- Siguiente: Task 4 (dbt-duckdb lee bronze y materializa silver).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
@@ -28,6 +29,7 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Python solo vía `uv`, versión fijada en `.python-version` (3.12). Nada de `pip` global.
 - **Puertos 8080 y 5432 reservados para Astro CLI.** El compose local usa MinIO `9000`/`9001` y Lakekeeper `8181`. El Postgres de Lakekeeper no se publica.
 - **Cero secretos en el repo.** Credenciales en `.env` (ignorado por git). En los YAML, los secretos se referencian como `${secret:NOMBRE}`.
+- El endpoint S3 local es `http://dmf-minio:9000` desde todos lados (WSL y contenedores). No usar `localhost:9000` ni `minio:9000`.
 - **Nada de hosts, puertos ni rutas locales en el código.** Todo sale de variables de entorno o de perfiles de configuración (`local` / `aws`).
 - Versiones de imágenes y librerías **fijadas**, nunca `latest`.
 - TDD: el test primero, y commits chicos por tarea, como indica el plan.

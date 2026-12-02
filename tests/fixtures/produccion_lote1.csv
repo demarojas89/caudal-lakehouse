@@ -1,0 +1,5 @@
+idpozo,anio,mes,empresa,yacimiento,cuenca,prod_pet,prod_gas,prod_agua
+1001,2024,1,YPF S.A.,Loma Campana,NEUQUINA,110.0,850.25,40.0
+1001,2024,2,YPF S.A.,Loma Campana,NEUQUINA,120.5,870.0,42.5
+1002,2024,1,Compañía Neuquina Ñandú,Loma Campana,NEUQUINA,75.25,,18.0
+1002,2024,2,Compañía Neuquina Ñandú,Loma Campana,NEUQUINA,80.0,410.75,19.5
