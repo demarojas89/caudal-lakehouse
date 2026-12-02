@@ -91,3 +91,18 @@ Nota: `signer.uri` sale del `Host` del request (`http://localhost:8181/catalog/`
 **Otro ajuste:** un macro `generate_schema_name` que usa el schema tal cual. El de dbt por defecto escribía en `main_silver` y además creaba ese namespace en Lakekeeper.
 
 **Pendiente para la Task 5:** el incremental `delete+insert` de dbt-duckdb sigue el patrón "temporal local + `DELETE`/`INSERT`", que el spike mostró que funciona. `MERGE INTO` también funciona en SQL directo.
+
+## Silver incremental con rectificaciones: plan A confirmado (Task 5, 2026-12-02)
+
+El modelo `poc/dbt_poc/models/silver/poc_produccion.sql` es `materialized='incremental'` con `unique_key = ['idpozo', 'anio', 'mes']`. Procesa solo lo ingerido en bronze después de la última corrida (`_ingested_at > max(_ingested_at)` de silver) y, ante duplicados de clave, gana el `_ingested_at` más reciente. dbt-duckdb escribe directo en `lake.silver`: **no hace falta el plan B** (registro vía PyIceberg).
+
+| Estrategia | Rectificación | Lote repetido | Snapshots por corrida incremental |
+|---|---|---|---|
+| `merge` (por defecto, como dice el diseño) | ✅ | ✅ | 1 (`overwrite`) |
+| `delete+insert` | ✅ | ✅ | 2 (`delete` + `append`) |
+
+La estrategia se elige con la variable dbt `silver_incremental_strategy`.
+
+**Limitación:** `dbt run --full-refresh` falla con el mismo error de la Task 4 ("mixes table updates with rename/drop requests"), porque la materialización incremental de dbt-duckdb reconstruye con tabla intermedia + rename. Mientras tanto, para reconstruir: borrar la tabla en el catálogo y correr dbt (la primera corrida hace `CREATE TABLE AS` directo). Si hace falta, se puede extender `iceberg_table` o sobrescribir la incremental para el caso full-refresh.
+
+**Medición con datos reales:** pendiente. No se pudo descargar el CSV de 2024 desde esta sesión: `datos.energia.gob.ar` rechaza la conexión en los puertos 80 y 443 desde el sandbox, aunque el resto de internet anda.
