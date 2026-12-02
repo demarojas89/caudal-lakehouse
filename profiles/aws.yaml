@@ -1,0 +1,12 @@
+# Perfil AWS: se valida en la v1 y se ejecuta en la fase de nube.
+# S3 con la credential chain del worker (sin endpoint ni claves); catálogo Glue/S3 Tables
+# por su endpoint Iceberg REST con SigV4; secretos en Secrets Manager.
+name: aws
+secrets: { provider: aws_secrets_manager }
+storage:
+  region: ${env:AWS_REGION}
+  landing_bucket: ${env:DUCTO_LANDING_BUCKET}
+catalog:
+  uri: ${env:ICEBERG_CATALOG_URI}
+  warehouse: ${env:ICEBERG_WAREHOUSE}
+  auth: sigv4
