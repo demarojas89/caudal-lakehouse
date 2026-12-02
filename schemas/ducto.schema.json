@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ducto: connection | source",
+  "$defs": {
+    "CsvOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "delimiter": {
+          "default": ",",
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Delimiter",
+          "type": "string"
+        },
+        "encoding": {
+          "default": "utf-8",
+          "title": "Encoding",
+          "type": "string"
+        },
+        "header": {
+          "default": true,
+          "title": "Header",
+          "type": "boolean"
+        },
+        "column_names": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column Names"
+        },
+        "quote_char": {
+          "default": "\"",
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Quote Char",
+          "type": "string"
+        }
+      },
+      "title": "CsvOptions",
+      "type": "object"
+    },
+    "FileSource": {
+      "additionalProperties": false,
+      "description": "Archivos CSV/JSON/JSONL de un bucket, por patrón glob.",
+      "properties": {
+        "kind": {
+          "const": "source",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "file",
+          "title": "Type",
+          "type": "string"
+        },
+        "connection": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Connection",
+          "type": "string"
+        },
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "csv",
+            "json",
+            "jsonl"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "csv": {
+          "$ref": "#/$defs/CsvOptions",
+          "default": {
+            "delimiter": ",",
+            "encoding": "utf-8",
+            "header": true,
+            "column_names": null,
+            "quote_char": "\""
+          }
+        },
+        "primary_key": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Primary Key",
+          "type": "array"
+        },
+        "schema_contract": {
+          "default": "evolve",
+          "enum": [
+            "evolve",
+            "freeze",
+            "discard_new_columns"
+          ],
+          "title": "Schema Contract",
+          "type": "string"
+        },
+        "schedule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Schedule"
+        },
+        "target": {
+          "$ref": "#/$defs/Target"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "type",
+        "connection",
+        "pattern",
+        "format",
+        "target"
+      ],
+      "title": "FileSource",
+      "type": "object"
+    },
+    "S3Connection": {
+      "additionalProperties": false,
+      "description": "Bucket (y prefijo opcional) en S3/MinIO. Las credenciales salen del perfil.",
+      "properties": {
+        "kind": {
+          "const": "connection",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "s3",
+          "title": "Type",
+          "type": "string"
+        },
+        "bucket": {
+          "title": "Bucket",
+          "type": "string"
+        },
+        "prefix": {
+          "default": "",
+          "title": "Prefix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "type",
+        "bucket"
+      ],
+      "title": "S3Connection",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+          "title": "Table",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "title": "Target",
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/S3Connection"
+    },
+    {
+      "$ref": "#/$defs/FileSource"
+    }
+  ]
+}

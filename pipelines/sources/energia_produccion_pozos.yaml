@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# Producción de petróleo y gas por pozo (Capítulo IV, Secretaría de Energía): un CSV por año.
+# Un año republicado (otro ETag) se vuelve a cargar entero; silver se queda con la última versión.
+kind: source
+name: energia_produccion_pozos
+type: file
+connection: energia_drop
+pattern: "produccion-*.csv"
+format: csv
+csv: { delimiter: ",", encoding: utf-8, header: true }
+primary_key: [idpozo, anio, mes]
+schema_contract: evolve
+schedule: "0 6 * * *"
+target: { table: bronze.energia__produccion_pozos }
