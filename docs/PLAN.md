@@ -15,7 +15,7 @@
 | 7 | ✅ **Evidence** (Pages sin desplegar: falta el remote) | Dashboard (producción, valorización, declinación, salud del pipeline), comando de snapshot manual, publicación en GitHub Pages | El sitio público muestra las 4 páginas con el snapshot commiteado | 4 | [fase 7](superpowers/plans/2026-12-03-fase7-evidence.md) |
 | 8 | ✅ **CI y documentación** (CI sin correr en GitHub: falta el remote) | GitHub Actions (`ruff`, unit, `ducto validate`, dbt target `ci`), README, guía "agregar una fuente en 5 minutos", ADRs | Un PR corre todo en verde; alguien levanta el proyecto siguiendo solo el README | 2–7 | [fase 8](superpowers/plans/2026-12-03-fase8-ci-y-documentacion.md) |
 | 9 | ✅ **Extensión demo: renovables** | Fuente Open-Meteo **solo con YAML** (más modelos dbt si se quieren mostrar) | Cero líneas de Python nuevas en `ducto/` para la ingesta | 3, 5 | [fase 9](superpowers/plans/2026-12-03-fase9-renovables.md) |
-| 10 | **Nube (futuro)** | Terraform (S3, Glue/S3 Tables, Secrets Manager), resolver de secretos AWS, auth SigV4, `astro deploy` | El mismo pipeline corre con el perfil `aws` | todo | pendiente |
+| 10 | ◐ **Nube** (10a hecha sin cuenta; 10b pendiente del usuario) | Terraform (S3, Glue/S3 Tables, Secrets Manager), resolver de secretos AWS, auth SigV4, `astro deploy` | El mismo pipeline corre con el perfil `aws` | todo | [fase 10](superpowers/plans/2026-12-03-fase10-nube.md) |
 
 ## Puntos de decisión
 

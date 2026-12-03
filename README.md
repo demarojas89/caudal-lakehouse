@@ -103,7 +103,7 @@ La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infr
 - Fases 0 a 9 completas; ver el [roadmap](docs/PLAN.md). La fuente de renovables (Open-Meteo) se agregó solo con YAML. Sigue la fase de nube (AWS). El repo todavía no está publicado en GitHub: la CI y el dashboard se activan con el primer push.
 - La valorización es **indicativa**: precios de referencia internacionales (Brent, Henry Hub), no precios realizados ni regalías.
 - La producción se cargó desde Internet Archive porque el portal de datos de la Secretaría estaba caído; diciembre de 2023 está incompleto.
-- El perfil `aws` existe para probar que nada está atado a lo local; el código de AWS (SigV4, Secrets Manager, Terraform) es de la fase de nube.
+- El perfil `aws` ya tiene su código (Secrets Manager, SigV4 contra Glue o S3 Tables, target `aws` de dbt), pero falta probarlo con una cuenta real; Terraform y el despliegue quedan para entonces ([notas](docs/adr/notas-fase10.md)).
 
 ## Documentación
 

@@ -34,7 +34,8 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 8 completa (2026-12-03): CI en `.github/workflows/ci.yml` (sin infraestructura), README completo, guía `docs/guia-agregar-una-fuente.md` y ADRs 002–008 (`docs/adr/README.md`). `pytest` excluye la integración por defecto. Ver `docs/adr/notas-fase8.md`.
 - Las fases 2 a 8 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
 - Fase 9 completa (2026-12-03): fuente Open-Meteo solo con YAML (`git diff` vacío en `ducto/`), silver y gold de clima (`mart_renovables_mensual`) y página *Recurso renovable*. Cadena verificada en Airflow, incluida la EIA. Ver `docs/adr/notas-fase9.md`.
-- Siguiente: Fase 10 (nube). Su código AWS se prueba de verdad recién con una cuenta.
+- Fase 10a completa (2026-12-03, sin cuenta de AWS): resolver de Secrets Manager, SigV4 en PyIceberg y DuckDB (Glue o S3 Tables) y target `aws` de dbt; probados hasta el 403 de Glue con claves falsas. Ver `docs/adr/notas-fase10.md`.
+- Siguiente: Fase 10b (Terraform, primera corrida real, `astro deploy`). Crea recursos con costo: **solo con el usuario**.
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas

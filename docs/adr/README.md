@@ -15,4 +15,4 @@ Los ADRs registran las decisiones que más condicionan el proyecto; las **notas 
 
 ## Notas de fase
 
-[PoC (fases 0-1)](notas-poc-fase0-1.md) · [Fase 2](notas-fase2.md) · [Fase 3](notas-fase3.md) · [Fase 4](notas-fase4.md) · [Fase 5](notas-fase5.md) · [Fase 6](notas-fase6.md) · [Fase 7](notas-fase7.md) · [Fase 8](notas-fase8.md)
+[PoC (fases 0-1)](notas-poc-fase0-1.md) · [Fase 2](notas-fase2.md) · [Fase 3](notas-fase3.md) · [Fase 4](notas-fase4.md) · [Fase 5](notas-fase5.md) · [Fase 6](notas-fase6.md) · [Fase 7](notas-fase7.md) · [Fase 8](notas-fase8.md) · [Fase 9](notas-fase9.md) · [Fase 10](notas-fase10.md)
