@@ -176,3 +176,71 @@ def rest_project(tmp_path, test_ns, store, base_profile):
     yield tmp_path
     for name in rest_sources(test_ns, "x"):
         store.delete_prefix(base_profile.storage.landing_bucket, f"{name}/")
+
+
+EXPORTS_BUCKET = "partner-exports"
+
+
+@pytest.fixture
+def sink_project(tmp_path, test_ns, catalog, store):
+    """Proyecto con meta en `test_ns`, un modelo `<test_ns>.mart_test` (3 meses × 2 empresas),
+    la API simulada como partner y un prefijo propio en partner-exports.
+
+    Devuelve (raíz del proyecto, nombre del reporte en la API, prefijo de exports)."""
+    from datetime import date
+
+    import pyarrow as pa
+
+    datos = pa.table(
+        {
+            "mes": [date(2023, m, 1) for m in (10, 10, 11, 11, 12, 12)],
+            "idempresa": ["A", "B"] * 3,
+            "empresa": ["Alfa", "Beta"] * 3,
+            "petroleo_m3": [1.0, 2.0, 3.0, 4.0, 5.0, 6.5],
+        }
+    )
+    catalog.create_table(f"{test_ns}.mart_test", schema=datos.schema).append(datos)
+
+    (tmp_path / "profiles").mkdir()
+    local = (REPO / "profiles" / "local.yaml").read_text(encoding="utf-8")
+    local = local.replace("meta_namespace: ducto_meta", f"meta_namespace: {test_ns}")
+    (tmp_path / "profiles" / "local.yaml").write_text(local, encoding="utf-8")
+    conns = tmp_path / "pipelines" / "connections"
+    sinks = tmp_path / "pipelines" / "sinks"
+    conns.mkdir(parents=True)
+    sinks.mkdir(parents=True)
+    reporte = f"test-{test_ns}"
+    prefix = f"tests/{uuid.uuid4().hex[:8]}/"
+    (conns / "partner_test.yaml").write_text(
+        "kind: connection\nname: partner_test\ntype: rest_api\n"
+        "base_url: '${env:MOCK_API_URL}'\nauth: {type: bearer, token: '${secret:MOCK_API_TOKEN}'}\n"
+        "retry: {max_attempts: 2, backoff_s: 0}\n",
+        encoding="utf-8",
+    )
+    (conns / "exports_test.yaml").write_text(
+        f"kind: connection\nname: exports_test\ntype: s3\nbucket: {EXPORTS_BUCKET}\n"
+        f"prefix: {prefix}\n",
+        encoding="utf-8",
+    )
+    base = (
+        "kind: sink\ntype: rest_api\nconnection: partner_test\n"
+        f"model: {test_ns}.mart_test\nfilter: {{type: latest, field: mes}}\n"
+        "batch_size: 1\nrecords_key: registros\n"
+        "fields: {periodo: mes, operadora: empresa, petroleo_m3: petroleo_m3}\n"
+    )
+    (sinks / "reporte_test.yaml").write_text(
+        f"name: reporte_test\n{base}request: {{path: /v1/reportes/{reporte}}}\n",
+        encoding="utf-8",
+    )
+    (sinks / "reporte_falla_test.yaml").write_text(
+        f"name: reporte_falla_test\n{base}"
+        f"request: {{path: /v1/reportes/{reporte}-f, params: {{falla: '-1'}}}}\n",
+        encoding="utf-8",
+    )
+    (sinks / "export_test.yaml").write_text(
+        "kind: sink\nname: export_test\ntype: file\nconnection: exports_test\n"
+        f"model: {test_ns}.mart_test\nformat: parquet\n",
+        encoding="utf-8",
+    )
+    yield tmp_path, reporte, prefix
+    store.delete_prefix(EXPORTS_BUCKET, prefix)

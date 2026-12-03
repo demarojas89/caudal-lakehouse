@@ -94,10 +94,14 @@ def schema(
 
 ProfileOpt = typer.Option(None, "--profile", help="Perfil (por defecto DUCTO_PROFILE o local).")
 
-run_app = typer.Typer(help="Corre un source (o, más adelante, un sink).", no_args_is_help=True)
-state_app = typer.Typer(help="Estado incremental de un source.", no_args_is_help=True)
+run_app = typer.Typer(help="Corre un source o un sink.", no_args_is_help=True)
+state_app = typer.Typer(
+    help="Estado de un source (incremental) o de un sink (huella).", no_args_is_help=True
+)
+dead_letter_app = typer.Typer(help="Lotes que un sink no pudo publicar.", no_args_is_help=True)
 app.add_typer(run_app, name="run")
 app.add_typer(state_app, name="state")
+app.add_typer(dead_letter_app, name="dead-letter")
 
 
 def _load(project_dir: Path, profile: str | None):
@@ -107,16 +111,37 @@ def _load(project_dir: Path, profile: str | None):
 
 
 def _state_store(project_dir: Path, profile_name: str | None, name: str):
-    from ducto.engine import connect_catalog
-    from ducto.errors import SpecError
+    """(StateStore, clave del source o sink)."""
+    from ducto.engine import connect_catalog, state_key
     from ducto.state.store import StateStore
 
     project, profile = _load(project_dir, profile_name)
-    if name not in project.sources:
-        raise SpecError(
-            [f"no existe el source {name!r}; disponibles: {', '.join(project.sources)}"]
-        )
-    return StateStore(connect_catalog(profile), profile.catalog.meta_namespace)
+    key = state_key(project, name)
+    return StateStore(connect_catalog(profile), profile.catalog.meta_namespace), key
+
+
+def _dead_letter(project_dir: Path, profile_name: str | None):
+    from ducto.config import load_profile
+    from ducto.engine import connect_catalog
+    from ducto.state.dead_letter import DeadLetter
+
+    profile = load_profile(project_dir, profile_name)
+    return DeadLetter(connect_catalog(profile), profile.catalog.meta_namespace)
+
+
+def _json_line(record, **extra) -> str:
+    return json.dumps(
+        {
+            "name": record.name,
+            "run_id": record.run_id,
+            "status": record.status,
+            "rows": record.rows,
+            "units": record.units,
+            "error": record.error,
+            **extra,
+        },
+        ensure_ascii=False,
+    )
 
 
 def _parse_date(value: str | None, option: str):
@@ -151,19 +176,7 @@ def run_source_cmd(
     project, prof = _guard(lambda: _load(project_dir, profile))
     record = _guard(lambda: run_source(project, prof, name, from_=start, to=end))
     if json_out:
-        typer.echo(
-            json.dumps(
-                {
-                    "name": record.name,
-                    "run_id": record.run_id,
-                    "status": record.status,
-                    "rows": record.rows,
-                    "units": record.units,
-                    "error": record.error,
-                },
-                ensure_ascii=False,
-            )
-        )
+        typer.echo(_json_line(record))
         if record.status == "failed":
             raise typer.Exit(1)
         return
@@ -177,10 +190,60 @@ def run_source_cmd(
     typer.echo(summary)
 
 
+@run_app.command("sink")
+def run_sink_cmd(
+    name: str,
+    project_dir: Path = ProjectDir,
+    profile: str | None = ProfileOpt,
+    force: bool = typer.Option(False, "--force", help="Publica aunque gold no haya cambiado."),
+    json_out: bool = typer.Option(
+        False, "--json", help="Imprime el resultado como una línea JSON (para orquestadores)."
+    ),
+) -> None:
+    """Corre un sink: gold → destino (lotes fallidos al dead letter)."""
+    from ducto import engine
+
+    project, prof = _guard(lambda: _load(project_dir, profile))
+    record = _guard(lambda: engine.run_sink(project, prof, name, force=force))
+    if json_out:
+        typer.echo(_json_line(record, skipped=record.status == "skipped"))
+        if record.status == "failed":
+            raise typer.Exit(1)
+        return
+    if record.status == "skipped":
+        typer.echo(f"{name}: sin cambios desde la última publicación (run {record.run_id})")
+        return
+    summary = f"{name}: {record.rows} filas en {record.units} lotes/archivos (run {record.run_id})"
+    if record.status == "failed":
+        typer.echo(summary, err=True)
+        typer.echo(f"error: {record.error}", err=True)
+        raise typer.Exit(1)
+    typer.echo(summary)
+
+
+@dead_letter_app.command("show")
+def dead_letter_show(
+    sink: str | None = typer.Argument(None, help="Solo este sink."),
+    project_dir: Path = ProjectDir,
+    profile: str | None = ProfileOpt,
+    limit: int = typer.Option(20, "--limit", help="Cantidad máxima de lotes."),
+) -> None:
+    """Lista los lotes en dead letter, del más reciente al más viejo."""
+    entries = _guard(lambda: _dead_letter(project_dir, profile).recent(sink, limit))
+    if not entries:
+        typer.echo("sin lotes en dead letter")
+    for e in entries:
+        typer.echo(
+            f"{e.created_at:%Y-%m-%d %H:%M:%S}  {e.sink}  {e.run_id}  lote {e.batch}  "
+            f"{e.rows} filas  {e.error}"
+        )
+
+
 @state_app.command("show")
 def state_show(name: str, project_dir: Path = ProjectDir, profile: str | None = ProfileOpt) -> None:
-    """Muestra el estado incremental vigente (JSON)."""
-    state = _guard(lambda: _state_store(project_dir, profile, name).get(name))
+    """Muestra el estado vigente (JSON) de un source o un sink."""
+    store, key = _guard(lambda: _state_store(project_dir, profile, name))
+    state = _guard(lambda: store.get(key))
     typer.echo(json.dumps(state, indent=2, ensure_ascii=False, sort_keys=True))
 
 
@@ -191,13 +254,14 @@ def state_reset(
     profile: str | None = ProfileOpt,
     yes: bool = typer.Option(False, "--yes", help="No pedir confirmación."),
 ) -> None:
-    """Vuelve el estado a vacío: la próxima corrida relee todo (silver deduplica)."""
+    """Vuelve el estado a vacío: un source relee todo (silver deduplica); un sink vuelve a
+    publicar en su próxima corrida."""
     from datetime import UTC, datetime
 
     from ducto.state.runs import new_run_id
 
-    store = _guard(lambda: _state_store(project_dir, profile, name))
+    store, key = _guard(lambda: _state_store(project_dir, profile, name))
     if not yes:
         typer.confirm(f"¿Resetear el estado de {name}?", abort=True)
-    _guard(lambda: store.reset(name, new_run_id(datetime.now(UTC))))
+    _guard(lambda: store.reset(key, new_run_id(datetime.now(UTC))))
     typer.echo(f"estado de {name} reseteado")

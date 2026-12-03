@@ -38,7 +38,7 @@ class RunRecord:
     name: str
     started_at: datetime
     finished_at: datetime
-    status: Literal["success", "failed"]
+    status: Literal["success", "failed", "skipped"]  # skipped: sink sin cambios
     rows: int
     units: int
     error: str | None = None
