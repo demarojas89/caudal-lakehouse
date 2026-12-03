@@ -50,7 +50,12 @@ Al despausar un DAG de source, Airflow crea enseguida la corrida programada más
 
 Memoria con todo arriba (`docker stats`): scheduler 1,2 GiB (incluye dbt mientras corre), api-server 0,36 GiB, MinIO 0,43 GiB, resto < 0,2 GiB cada uno. WSL quedó con ~4 GiB disponibles de 7,8.
 
+10. **Revisión final** (subagente revisor): sin hallazgos críticos ni importantes según el revisor. Se corrigieron dos menores por su efecto: una salida JSON inesperada de `ducto` con código 0 ahora falla la tarea (antes la habría dado por "sin datos" en silencio), y `ingest` tiene `execution_timeout` (60 min, `CAUDAL_INGEST_TIMEOUT_MIN`), para que una corrida colgada no bloquee el source.
+
 ## Pendiente
 
 - Las sources de la EIA tienen DAG pero quedan pausadas hasta cargar `EIA_API_KEY`; después, sacar `tag:eia+` de `CAUDAL_DBT_EXCLUDE`.
 - `include/` se monta con el uid del usuario de WSL (1000) y el contenedor corre como `astro` (50000): dbt no puede escribir `target/` ni `logs/` ahí. Cosmos trabaja sobre una copia temporal, así que no afecta a los DAGs; sí a quien corra `dbt` a mano dentro del contenedor (usar `--log-path /tmp/...`).
+- **Falla parcial sin evento de Asset:** si un source `file` carga un archivo y falla con el siguiente, las filas ya commiteadas en bronze no emiten evento. Se corrige sola con el próximo evento de cualquier bronze (dbt corre todo el proyecto). Revisar en la Fase 6 si algún sink depende de eso.
+- **Redacción de secretos con caracteres reservados** (código de la Fase 3): `HttpClient.redact` compara el secreto crudo con la URL codificada; una clave con `+`, `/` o `=` no se redactaría en el mensaje de error, que ahora llega al log de Airflow. Las claves actuales no tienen esos caracteres.
+- Menores diferidos de la revisión: el filtro de modelos gold usa la ruta del archivo en lugar del `fqn`; `reduce` sin sources rompe el import de `caudal_transform`; los tests fijan la cantidad actual de sources; la caché de `uv` queda en la imagen; el lock va sin hashes; `levantar.sh` reconstruye la imagen siempre.

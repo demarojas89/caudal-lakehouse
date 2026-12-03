@@ -123,3 +123,11 @@ def test_el_comando_no_lleva_secretos():
     [(cmd, kwargs)] = runner.calls
     assert cmd == comando_source("bin/ducto", "proj", "s")
     assert "env" not in kwargs  # los secretos viajan por el entorno heredado
+
+
+def test_json_inesperado_con_exit_0_falla():
+    # Un JSON que no es el resultado de ducto no puede tomarse como "sin datos" en silencio.
+    for stdout in ['{"foo": 1}', _json(status="failed"), _json(rows="5")]:
+        runner = FakeRunner(stdout=stdout)
+        with pytest.raises(DuctoFallo, match="inesperad"):
+            correr_source("s", ducto_bin="bin/ducto", project_dir="proj", runner=runner)

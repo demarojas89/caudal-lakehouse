@@ -83,3 +83,9 @@ def test_transform_respeta_la_exclusion_de_la_eia(dagbag):
     dag = dagbag.dags["caudal_transform"]
     assert "gold.fct_valorizacion_mensual" not in _outlet_names(dag.get_task("publicar_gold"))
     assert not [t for t in dag.task_ids if "fct_valorizacion_mensual" in t]
+
+
+def test_ingest_tiene_timeout(dagbag):
+    # Con max_active_runs=1, una corrida colgada bloquearía el source para siempre.
+    for dag_id in SOURCES:
+        assert dagbag.dags[dag_id].get_task("ingest").execution_timeout is not None, dag_id

@@ -57,6 +57,8 @@ def correr_source(
         raise DuctoFallo(f"{source}: ducto terminó con código {proc.returncode}\n{cola}")
     if resultado is None:
         raise DuctoFallo(f"{source}: ducto no devolvió el resultado en JSON")
-    if resultado.get("rows", 0) == 0:
+    if resultado.get("status") != "success" or not isinstance(resultado.get("rows"), int):
+        raise DuctoFallo(f"{source}: respuesta JSON inesperada de ducto: {resultado}")
+    if resultado["rows"] == 0:
         raise SinDatosNuevos(resultado)
     return resultado

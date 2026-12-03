@@ -8,7 +8,7 @@ no se dispara de gusto.
 from __future__ import annotations
 
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from airflow.sdk import DAG, Asset, task
@@ -18,6 +18,8 @@ from include.caudal_orq.plan import SourceDag, source_dags
 
 CAUDAL_VENV = os.environ["CAUDAL_VENV"]
 CAUDAL_PROJECT_DIR = os.environ["CAUDAL_PROJECT_DIR"]
+# Tope por corrida: con max_active_runs=1, una ingesta colgada bloquearía el source.
+INGEST_TIMEOUT = timedelta(minutes=int(os.environ.get("CAUDAL_INGEST_TIMEOUT_MIN", "60")))
 
 
 def _source_dag(spec: SourceDag) -> DAG:
@@ -31,7 +33,7 @@ def _source_dag(spec: SourceDag) -> DAG:
         doc_md=f"Ingesta del source `{spec.source}` a `{spec.asset}` con `ducto`.",
     ) as dag:
 
-        @task(outlets=[Asset(name=spec.asset)])
+        @task(outlets=[Asset(name=spec.asset)], execution_timeout=INGEST_TIMEOUT)
         def ingest() -> dict:
             try:
                 return correr_source(
