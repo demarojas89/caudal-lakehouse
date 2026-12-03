@@ -57,6 +57,14 @@ class Profile(_Model):
     storage: StorageConfig
     catalog: CatalogConfig
 
+    @model_validator(mode="after")
+    def _sigv4_sin_endpoint(self) -> Profile:
+        # Con SigV4 PyIceberg y DuckDB usan los endpoints de AWS de la región: un endpoint
+        # S3 propio (MinIO, VPC endpoint) se ignoraría en silencio.
+        if self.catalog.auth == "sigv4" and self.storage.endpoint:
+            raise ValueError("con catalog.auth sigv4 no se admite storage.endpoint")
+        return self
+
 
 def _read_yaml(path: Path) -> Any:
     try:

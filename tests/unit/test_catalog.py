@@ -83,3 +83,15 @@ def test_duckdb_aws_glue():
 def test_duckdb_aws_s3tables():
     sql, _ = lake_attach_sql(_profile(auth="sigv4", signing_name="s3tables"))
     assert "endpoint_type s3_tables" in " ".join(sql)
+
+
+def test_sigv4_con_endpoint_s3_es_invalido():
+    with pytest.raises(ValueError, match="endpoint"):
+        Profile.model_validate(
+            {
+                "name": "t",
+                "secrets": {"provider": "aws_secrets_manager"},
+                "storage": {"region": "r", "landing_bucket": "b", "endpoint": "https://vpce"},
+                "catalog": {"uri": "u", "warehouse": "w", "auth": "sigv4"},
+            }
+        )

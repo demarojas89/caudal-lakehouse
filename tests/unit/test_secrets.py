@@ -109,3 +109,14 @@ def test_aws_sin_region_falla_claro():
 def test_proveedor_desconocido():
     with pytest.raises(ConfigError, match="vault"):
         get_resolver("vault")
+
+
+def test_aws_secreto_vacio_falla_claro():
+    # Cliente falso: el Stubber de botocore no deja simular un SecretString vacío.
+    class Cliente:
+        def get_secret_value(self, SecretId):
+            return {"SecretString": ""}
+
+    r = get_resolver("aws_secrets_manager", AWS_ENV, client=Cliente())
+    with pytest.raises(ConfigError, match="caudal/X está vacío"):
+        r.get("X")

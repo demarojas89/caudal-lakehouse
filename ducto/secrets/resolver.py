@@ -69,7 +69,9 @@ class AwsSecretsManagerResolver:
         except BotoCoreError as e:
             raise ConfigError(f"no se pudo leer el secreto {secret_id}: {e}") from None
         value = response.get("SecretString")
-        if not value:
+        if value == "":
+            raise ConfigError(f"el secreto {secret_id} está vacío")
+        if value is None:
             raise ConfigError(f"el secreto {secret_id} tiene que ser texto (SecretString)")
         self._cache[name] = value
         return value

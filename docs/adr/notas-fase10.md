@@ -27,7 +27,13 @@ El perfil `local` no cambió: 289 tests unitarios en verde y consulta real al la
 
 - Lectura y escritura reales de Iceberg en Glue: creación de tablas desde PyIceberg (bronze) y desde dbt (`iceberg_table`, merge incremental). En Lakekeeper el catálogo REST no soportaba renombres en transacción; **en Glue hay que volver a probar la materialización `iceberg_table` y el `merge`**.
 - Permisos IAM mínimos (Glue, S3, Secrets Manager, Lake Formation si está activo en la cuenta).
+- **Delegación de credenciales en DuckDB:** el `attach` de AWS no fija `access_delegation_mode`. Si DuckDB pide credenciales vendidas y Glue (sin Lake Formation) no las da, hay que agregar `access_delegation_mode none` en `ducto/io/gold.py` y en el target `aws`. Lo marcó el revisor; no se puede confirmar sin cuenta.
+- `ICEBERG_ENDPOINT_TYPE` (dbt) y `catalog.signing_name` (perfil) dicen lo mismo con dos grafías y tienen que coincidir (anotado en `.env.example`). Si molesta, unificarlos en 10b.
 - Que la extensión `aws` de DuckDB se instale en la imagen de Airflow (hoy baja de Internet en el primer uso).
+
+## Revisión independiente
+
+Un subagente revisó 10a: sin hallazgos importantes. Se aplicaron dos menores: un `SecretString` vacío da un error propio, y un perfil con `sigv4` y `storage.endpoint` se rechaza al validar, porque el endpoint se ignoraría en silencio. Los otros dos quedan en "No verificado".
 
 ## 10b (pendiente del usuario)
 
