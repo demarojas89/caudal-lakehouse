@@ -146,8 +146,9 @@ models:
       var mmbtu_por_mil_m3 (36,6214 MMBtu por cada 1.000 m³ por defecto); pesos con el promedio
       mensual del tipo de cambio mayorista Com. A 3500. No son precios realizados: no incluye
       regalías, retenciones, descuentos por calidad ni precios regulados del mercado interno.
-      Sin precio o sin tipo de cambio en el mes, el valor queda NULL; el total es NULL si falta
-      el valor del petróleo o el del gas.
+      Sin precio o sin tipo de cambio en el mes, el valor queda NULL. El total es NULL si falta
+      el precio de Brent o el de Henry Hub; con los dos, suma lo informado (un pozo sin gas
+      informado vale su petróleo).
     data_tests:
       - dbt_utils_free_unique_combination:
           columns: [idpozo, mes]

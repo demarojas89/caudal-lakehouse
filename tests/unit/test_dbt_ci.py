@@ -128,6 +128,14 @@ def test_dbt_build_ci_valorizacion(ci_db):
     assert feb[1] is None and feb[4] is None and feb[5] is None
     assert feb[3] == pytest.approx(1100.0 * 6.2898 * 64.0)
     assert query(ci_db, "select count(*) from gold.fct_valorizacion_mensual") == [(7,)]
+    # Pozo sin gas informado pero con precios: el total es el valor del petróleo, no NULL.
+    [(gas, total)] = query(
+        ci_db,
+        "select valor_gas_usd, valor_total_usd from gold.fct_valorizacion_mensual "
+        "where idpozo = 145615 and mes = '2021-01-01'",
+    )
+    assert gas is None
+    assert total == pytest.approx(3.2 * 6.2898 * 53.0)
 
 
 def test_dbt_build_ci_marts(ci_db):
