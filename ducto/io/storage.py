@@ -56,6 +56,10 @@ class ObjectStore:
     def read(self, bucket: str, key: str) -> bytes:
         return self._fs.cat_file(f"{bucket}/{key}")
 
+    def open_write(self, bucket: str, key: str) -> BinaryIO:
+        """Escritura en streaming (multipart en S3: el objeto aparece al cerrar)."""
+        return self._fs.open(f"{bucket}/{key}", "wb")
+
     def put(self, bucket: str, key: str, data: bytes) -> None:
         self._fs.pipe_file(f"{bucket}/{key}", data)
 
