@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
+import pyarrow as pa
 
 DESTINO = Path("dashboard/sources/caudal/data")
 MAX_FILAS = 50_000
@@ -91,11 +92,21 @@ CONSULTAS: dict[str, str] = {
         from lake.{meta}.runs
         order by started_at desc, run_id desc
         limit 500""",
+    # Un renglón por sink que corrió alguna vez o tiene lotes; sin payloads.
     "dead_letter": """
-        select sink, count(*)::bigint as lotes, sum(rows)::bigint as filas,
-            max(created_at) as ultimo
-        from lake.{meta}.dead_letter
-        group by sink order by sink""",
+        with dl as (
+            select sink, count(*)::bigint as lotes, sum(rows)::bigint as filas,
+                max(created_at) as ultimo
+            from lake.{meta}.dead_letter group by sink
+        ),
+        sinks as (
+            select name as sink from lake.{meta}.runs where kind = 'sink'
+            union select sink from dl
+        )
+        select s.sink, coalesce(dl.lotes, 0)::bigint as lotes,
+            coalesce(dl.filas, 0)::bigint as filas, dl.ultimo
+        from sinks s left join dl using (sink)
+        order by s.sink""",
     "snapshot": """
         select $generado::timestamptz as generado_en,
             (select max(mes) from lake.gold.mart_produccion_cuenca) as ultimo_mes_produccion,
@@ -103,10 +114,10 @@ CONSULTAS: dict[str, str] = {
                 as ultimo_mes_valorizacion""",
 }
 
-# Tablas que pueden no existir todavía (no hubo ningún lote en dead letter): esquema vacío.
+# Tablas que pueden no existir todavía: `dead_letter` aparece con el primer lote fallido.
 _SI_FALTA = {
-    "dead_letter": "select null::varchar as sink, null::bigint as lotes, null::bigint as filas, "
-    "null::timestamptz as ultimo where false",
+    "dead_letter": "select distinct name as sink, 0::bigint as lotes, 0::bigint as filas, "
+    "null::timestamptz as ultimo from lake.{meta}.runs where kind = 'sink' order by sink",
 }
 
 
@@ -114,13 +125,23 @@ class SnapshotError(Exception):
     pass
 
 
-def _consultar(con: duckdb.DuckDBPyConnection, nombre: str, sql: str, generado: datetime):
+def _no_vacia(tabla: pa.Table) -> pa.Table:
+    """Evidence no puede leer un Parquet de fuente sin filas (el build estricto falla): una
+    tabla vacía se escribe con una fila de nulos, que las páginas filtran."""
+    if tabla.num_rows:
+        return tabla
+    return pa.Table.from_pylist([dict.fromkeys(tabla.schema.names)], schema=tabla.schema)
+
+
+def _consultar(
+    con: duckdb.DuckDBPyConnection, nombre: str, sql: str, generado: datetime, meta_ns: str
+):
     params = {"generado": generado} if "$generado" in sql else None
     try:
         return con.sql(sql, params=params).to_arrow_table()
     except duckdb.CatalogException as e:
         if nombre in _SI_FALTA:
-            return con.sql(_SI_FALTA[nombre]).to_arrow_table()
+            return con.sql(_SI_FALTA[nombre].replace("{meta}", meta_ns)).to_arrow_table()
         raise SnapshotError(f"{nombre}: {e}") from None
 
 
@@ -142,13 +163,13 @@ def exportar(
     filas: dict[str, int] = {}
     with tempfile.TemporaryDirectory(dir=destino, prefix=".snapshot-") as tmp:
         for nombre, sql in CONSULTAS.items():
-            tabla = _consultar(con, nombre, sql.replace("{meta}", meta_ns), generado)
+            tabla = _consultar(con, nombre, sql.replace("{meta}", meta_ns), generado, meta_ns)
             if tabla.num_rows > max_filas:
                 raise SnapshotError(
                     f"{nombre}: {tabla.num_rows} filas, más que el máximo de {max_filas} "
                     "(el snapshot tiene que ser agregado)"
                 )
-            pq.write_table(tabla, Path(tmp) / f"{nombre}.parquet", compression="zstd")
+            pq.write_table(_no_vacia(tabla), Path(tmp) / f"{nombre}.parquet", compression="zstd")
             filas[nombre] = tabla.num_rows
         for nombre in CONSULTAS:
             shutil.move(Path(tmp) / f"{nombre}.parquet", destino / f"{nombre}.parquet")

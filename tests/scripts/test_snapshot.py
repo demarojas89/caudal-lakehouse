@@ -157,11 +157,21 @@ def test_corridas_ultimas_500(con, tmp_path):
     assert filas[0]["run_id"] == "r2"  # la más reciente primero
 
 
-def test_dead_letter_ausente_da_parquet_vacio(con, tmp_path):
+def test_dead_letter_ausente_lista_los_sinks_en_cero(con, tmp_path):
     exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
     t = pq.read_table(tmp_path / "dead_letter.parquet")
-    assert t.num_rows == 0
     assert t.schema.names == ["sink", "lotes", "filas", "ultimo"]
+    assert t.to_pylist() == [{"sink": "reporte", "lotes": 0, "filas": 0, "ultimo": None}]
+
+
+def test_tabla_vacia_lleva_una_fila_de_nulos(con, tmp_path):
+    # Evidence no puede leer un Parquet de fuente sin filas: el build estricto falla.
+    con.execute("delete from lake.ducto_meta.runs")
+    exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
+    for nombre in ("corridas", "dead_letter"):
+        t = pq.read_table(tmp_path / f"{nombre}.parquet")
+        assert t.num_rows == 1, nombre
+        assert all(v is None for v in t.to_pylist()[0].values()), nombre
 
 
 def test_dead_letter_sin_payload(con, tmp_path):
@@ -172,9 +182,14 @@ def test_dead_letter_sin_payload(con, tmp_path):
         "('reporte', 'r2', 2, 30, 'HTTP 503', '[]', timestamptz '2026-12-03 11:00:01+00')) "
         "t(sink, run_id, batch, rows, error, payload, created_at)"
     )
+    con.execute(
+        "insert into lake.ducto_meta.dead_letter values "
+        "('otro', 'r3', 1, 5, 'HTTP 422', '[]', timestamptz '2026-12-03 12:00:00+00')"
+    )
     exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
-    [fila] = leer(tmp_path, "dead_letter")
+    otro, fila = leer(tmp_path, "dead_letter")
     assert (fila["sink"], fila["lotes"], fila["filas"]) == ("reporte", 2, 80)
+    assert (otro["sink"], otro["lotes"]) == ("otro", 1)
     assert "payload" not in fila
 
 
