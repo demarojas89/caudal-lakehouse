@@ -44,8 +44,7 @@ def main() -> int:
         )
     if info.type != fs.FileType.Directory:
         return _error(
-            f"el bucket '{WAREHOUSE_BUCKET}' no existe en MinIO; "
-            "corré infra/local/bootstrap.sh"
+            f"el bucket '{WAREHOUSE_BUCKET}' no existe en MinIO; corré infra/local/bootstrap.sh"
         )
 
     try:

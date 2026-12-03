@@ -51,5 +51,9 @@ line-length = 100
 extend-exclude = ["orchestration/.astro", "orchestration/include/caudal"]
 target-version = "py312"
 
+[tool.ruff.format]
+# Los planes tienen bloques de código ilustrativos, no código del proyecto.
+exclude = ["docs/**"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
