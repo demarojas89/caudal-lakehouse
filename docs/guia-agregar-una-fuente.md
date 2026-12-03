@@ -60,14 +60,15 @@ Qué hace cada campo:
 - `request`: ruta y parámetros. `{{ incremental.start }}` y `{{ incremental.end }}` los completa el motor: la primera vez desde `initial` y después desde la última fecha cargada menos el `lookback` (para tomar correcciones de días recientes).
 - `pagination`: `offset` (como acá), `page` (número de página) o `cursor` (un campo de la respuesta, o el header `Link` con `link_header: true`).
 - `records_path`: JSONPath a la lista de registros dentro de la respuesta.
-- `primary_key`: clave de cada registro; en silver se usa para quedarse con la última versión.
-- `schedule`: cron del DAG de Airflow. Los sources de archivos (`type: file`) leen de un bucket de llegada en lugar de una API.
+- `primary_key`: clave natural del registro. Es documental (el motor no la usa); el modelo de silver deduplica por ella.
+- `schedule`: cron del DAG de Airflow.
+- Los sources de archivos (`type: file`) no tienen `request` ni paginación: leen CSV, JSON o JSONL de un bucket de llegada (ver `pipelines/sources/energia_produccion_pozos.yaml`).
 - `target`: tabla de bronze. Bronze guarda el crudo como texto; el tipado se hace en silver con dbt.
 
 ## 3. Validar
 
 ```bash
-uv run ducto validate        # valida todos los YAML: tipos, conexiones que existen, secretos referenciados
+uv run ducto validate        # valida todos los YAML: tipos, conexiones que existen, secretos como ${secret:...} (que el valor exista se verifica al correr)
 uv run ducto list            # la fuente nueva aparece en la lista
 ```
 
@@ -98,7 +99,7 @@ Para que los datos lleguen a silver y gold:
 1. Agregar la tabla (`demo__precios`) a la lista `tables` del source `bronze` en `transform/models/sources.yml`.
 2. Escribir el modelo de silver que tipa las columnas y deduplica por la clave (ver `transform/models/silver/` como referencia), con `materialized='iceberg_table'` o un incremental.
 3. Agregar un fixture chico con las mismas columnas en `transform/seeds/ci/demo__precios.csv`: el target `ci` (el de la CI) lee bronze desde esos CSV.
-4. `uv run dbt build --project-dir transform --profiles-dir transform --select <modelo>+` y `uv run dbt build --project-dir transform --profiles-dir transform --target ci`.
+4. `uv run dbt build --project-dir transform --profiles-dir transform --select <modelo>+`, y para el target `ci`: `uv run dbt seed ... --target ci` y después `uv run dbt build ... --target ci`.
 
 `caudal_transform` se dispara con cualquier bronze nuevo, así que no hay que tocar Airflow.
 
@@ -110,4 +111,4 @@ rm pipelines/sources/demo_precios.yaml pipelines/connections/demo_mock.yaml
 bash scripts/orquestacion/preparar.sh          # el DAG queda inactivo en Airflow
 ```
 
-La tabla `bronze.demo__precios` queda en el lakehouse; se puede borrar con PyIceberg (`catalog.drop_table`).
+Si se hizo el paso 6, sacar también la entrada de `transform/models/sources.yml`, el modelo de silver y `transform/seeds/ci/demo__precios.csv`. La tabla `bronze.demo__precios` queda en el lakehouse; se puede borrar con PyIceberg (`catalog.drop_table`).

@@ -31,8 +31,9 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 6 completa (2026-12-03): sinks `rest_api` (lotes, mapeo, reintentos, dead letter en `ducto_meta.dead_letter`) y `file` (Parquet/CSV a `partner-exports`), `kind: sink` en `pipelines/sinks/`, huella para no republicar lo mismo (corrida `skipped`) y un DAG por sink disparado por los Assets `gold.*`. Ver `docs/adr/notas-fase6.md`.
 - EIA cargada (2026-12-03): Brent y Henry Hub en bronze, `dbt build` completo sin exclusiones y `export_valorizacion_partner` probado. En `.env`, `CAUDAL_DBT_EXCLUDE` quedó vacío.
 - Fase 7 completa (2026-12-03): dashboard Evidence 40.1.8 en `dashboard/` (producción, valorización, declinación, salud) desde un snapshot Parquet versionado (`scripts/dashboard/snapshot.py`) y workflow de GitHub Pages. Falta el remote de GitHub para desplegar. Node 22.23.5 en `~/.local`. Ver `docs/adr/notas-fase7.md`.
-- Las fases 2 a 7 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
-- Siguiente: Fase 8 (CI y documentación, ver `docs/PLAN.md`).
+- Fase 8 completa (2026-12-03): CI en `.github/workflows/ci.yml` (sin infraestructura), README completo, guía `docs/guia-agregar-una-fuente.md` y ADRs 002–008 (`docs/adr/README.md`). `pytest` excluye la integración por defecto. Ver `docs/adr/notas-fase8.md`.
+- Las fases 2 a 8 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
+- Siguiente: Fase 9 (renovables con Open-Meteo, en curso), después la Fase 10 (nube).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
@@ -58,7 +59,7 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 
 ```bash
 uv sync                                   # instalar dependencias
-uv run pytest -v                          # tests unitarios
+uv run pytest -v                          # tests unitarios (addopts excluye integration)
 uv run pytest -m integration -v           # integración (requiere el compose local arriba)
 uv run ruff check .                       # lint
 docker compose -f infra/local/docker-compose.yml --env-file .env up -d --build   # MinIO + Lakekeeper + API simulada
@@ -73,7 +74,7 @@ uv run ducto run sink <name> [--force]    # publica un modelo gold (rest_api o f
 uv run ducto dead-letter show [<sink>]    # lotes que no se pudieron entregar
 uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a landing-drop
 uv run dbt build --project-dir transform --profiles-dir transform --exclude tag:eia+   # silver + gold en local (requiere .env)
-uv run dbt build --project-dir transform --profiles-dir transform --target ci          # fixtures en DuckDB, sin red (antes: dbt seed --target ci)
+uv run dbt seed --project-dir transform --profiles-dir transform --target ci && uv run dbt build --project-dir transform --profiles-dir transform --target ci   # fixtures en DuckDB, sin red (seed primero)
 
 bash scripts/dev/levantar.sh              # todo: compose + bootstrap + preparar + Airflow (Astro)
 bash scripts/orquestacion/preparar.sh     # recopia pipelines/profiles/transform/ducto a orchestration/include/caudal

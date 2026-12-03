@@ -18,8 +18,8 @@ Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio. C
 
 ## Requisitos
 
-- Windows con WSL2 (Ubuntu) y **8 GB** asignados a WSL (`%UserProfile%\.wslconfig`, `memory=8GB`). Todo corre dentro de WSL, en el filesystem de Linux (`~/projects/caudal-lakehouse`), nunca bajo `/mnt/c`.
-- Docker Engine dentro de WSL: `scripts/setup/install-docker-wsl.sh`.
+- Windows con WSL2 (Ubuntu) y **8 GB** asignados a WSL (`%UserProfile%\.wslconfig`, `memory=8GB`; se aplica después de `wsl --shutdown`). Todo corre dentro de WSL, en el filesystem de Linux (`~/projects/caudal-lakehouse`), nunca bajo `/mnt/c`.
+- Docker Engine dentro de WSL: `sudo bash scripts/setup/install-docker-wsl.sh` y después reabrir la terminal (para que el usuario quede en el grupo `docker`).
 - [`uv`](https://docs.astral.sh/uv/) (Python 3.12 lo instala `uv` según `.python-version`).
 - [Astro CLI](https://www.astronomer.io/docs/astro/cli/install-cli) 1.48 para Airflow.
 - Node 22 para el dashboard (solo si se quiere construirlo en local).
@@ -38,11 +38,11 @@ bash scripts/dev/levantar.sh                      # compose + bootstrap del lake
 
 `levantar.sh` es idempotente: levanta MinIO, Lakekeeper y la API simulada (`infra/local/docker-compose.yml`), crea buckets, warehouse y namespaces (`infra/local/bootstrap.sh`), copia el proyecto a la imagen de Airflow (`scripts/orquestacion/preparar.sh`) y arranca Astro. La UI de Airflow queda en la URL que imprime Astro al arrancar.
 
-Para trabajar sin Airflow alcanza con el compose: `docker compose -f infra/local/docker-compose.yml --env-file .env up -d --build` y `bash infra/local/bootstrap.sh`.
+MinIO, Lakekeeper y la API simulada viven en un compose **separado** del de Astro (`infra/local/`); los contenedores de Airflow se unen a su red (`caudal-local_default`) con `orchestration/docker-compose.override.yml`, que además apunta `ICEBERG_CATALOG_URI` y `MOCK_API_URL` a los nombres de servicio. Para trabajar sin Airflow alcanza con el compose: `docker compose -f infra/local/docker-compose.yml --env-file .env up -d --build` y `bash infra/local/bootstrap.sh`.
 
 ## De punta a punta, a mano
 
-Con el `.env` cargado (`set -a && . ./.env && set +a`):
+Con el `.env` cargado (`set -a && . ./.env && set +a`). **Sin `EIA_API_KEY`:** saltear los dos `eia_*` y `export_valorizacion_partner`, y agregar `--exclude tag:eia+` al `dbt build`.
 
 ```bash
 uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a s3://landing-drop
@@ -82,10 +82,11 @@ Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente en 5 m
 ## Desarrollo
 
 ```bash
-uv run pytest -q                                  # unitarios (sin infraestructura)
+uv run pytest -q                                  # unitarios (los de integración quedan fuera por defecto)
 uv run pytest -m integration -q                   # integración (requiere el compose arriba)
 uv run ruff check . && uv run ruff format --check .
 uv run ducto validate && uv run ducto schema --check
+uv run dbt seed --project-dir transform --profiles-dir transform --target ci    # fixtures de bronze (antes del build)
 uv run dbt build --project-dir transform --profiles-dir transform --target ci   # dbt con fixtures, sin red
 cd orchestration && astro dev pytest --env ../.env                              # tests de los DAGs
 uv run python -m scripts.dev.consultar "select * from lake.gold.dim_empresa limit 5"   # SQL sobre el lakehouse
@@ -98,7 +99,7 @@ La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infr
 
 ## Estado y limitaciones
 
-- Fases 0 a 7 completas; ver el [roadmap](docs/PLAN.md). Siguen la extensión con una fuente de renovables solo con YAML y la fase de nube (AWS).
+- Fases 0 a 8 completas; ver el [roadmap](docs/PLAN.md). Siguen la extensión con una fuente de renovables solo con YAML y la fase de nube (AWS). El repo todavía no está publicado en GitHub: la CI y el dashboard se activan con el primer push.
 - La valorización es **indicativa**: precios de referencia internacionales (Brent, Henry Hub), no precios realizados ni regalías.
 - La producción se cargó desde Internet Archive porque el portal de datos de la Secretaría estaba caído; diciembre de 2023 está incompleto.
 - El perfil `aws` existe para probar que nada está atado a lo local; el código de AWS (SigV4, Secrets Manager, Terraform) es de la fase de nube.

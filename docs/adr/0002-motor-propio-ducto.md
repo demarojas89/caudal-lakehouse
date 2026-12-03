@@ -10,7 +10,7 @@ El proyecto quiere mostrar ingesta y egreso **declarativos**: agregar una fuente
 
 ## Decisión
 
-Un motor propio, `ducto`, con tres tipos de recurso en YAML (`connection`, `source`, `sink`) validados con Pydantic y exportados como JSON Schema. El alcance de los conectores es fijo (spec 6.3): `file` (CSV desde un bucket de llegada), `rest_api` (paginación `page`/`offset`/`cursor`, auth `none`/`api_key`/`bearer`, reintentos, incremental con `lookback`) y los sinks `rest_api` y `file`. Un tipo nuevo se registra en `CONNECTION_TYPES`/`SOURCE_TYPES`/`SINK_TYPES` y con `@register`.
+Un motor propio, `ducto`, con tres tipos de recurso en YAML (`connection`, `source`, `sink`) validados con Pydantic y exportados como JSON Schema. El alcance de los conectores es fijo (spec 6.3): `file` (CSV, JSON o JSONL desde un bucket de llegada), `rest_api` (paginación `page`/`offset`/`cursor`, auth `none`/`api_key`/`bearer`, reintentos, incremental con `lookback`) y los sinks `rest_api` y `file`. Un tipo nuevo se registra en `CONNECTION_TYPES`/`SOURCE_TYPES`/`SINK_TYPES` y con `@register`.
 
 ## Consecuencias
 
