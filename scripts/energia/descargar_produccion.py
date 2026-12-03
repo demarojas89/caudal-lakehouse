@@ -73,6 +73,12 @@ def parece_csv_de_produccion(primera_linea: bytes) -> bool:
     return b"idpozo" in encabezado and b"anio" in encabezado
 
 
+def tiene_filas(inicio: bytes) -> bool:
+    """True si después del encabezado hay al menos una fila con datos."""
+    _, _, resto = inicio.partition(b"\n")
+    return bool(resto.strip())
+
+
 def _get(url: str):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     return urllib.request.urlopen(req, timeout=TIMEOUT)  # noqa: S310 — URLs de fuentes.yaml
@@ -115,6 +121,9 @@ def _descargar(url: str, destino: Path) -> bool:
         with _get(url) as resp, destino.open("wb") as f:
             inicio = resp.read(4096)
             if not parece_csv_de_produccion(inicio):
+                return False
+            if not tiene_filas(inicio):
+                print(f"    sin filas (solo encabezado): {url}", file=sys.stderr)
                 return False
             f.write(inicio)
             copiar_con_plazo(resp, f, PLAZO_DESCARGA_S)

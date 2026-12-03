@@ -5,6 +5,7 @@ from scripts.energia.descargar_produccion import (
     elegir_capturas,
     elegir_recurso,
     parece_csv_de_produccion,
+    tiene_filas,
 )
 
 FIX = Path(__file__).parent / "fixtures"
@@ -121,3 +122,10 @@ def test_copiar_con_plazo_tolera_descargas_lentas_pero_constantes():
     destino = io.BytesIO()
     copiar_con_plazo(constante, destino, plazo_s=2 * 3600, reloj=reloj)
     assert len(destino.getvalue()) == 80_000 * 3600
+
+
+def test_tiene_filas_rechaza_un_csv_con_solo_encabezado():
+    # Captura de un año recién empezado: el portal publicaba el archivo vacío.
+    assert not tiene_filas(b"\xef\xbb\xbfidempresa,anio,mes,idpozo\r\n")
+    assert not tiene_filas(b"idempresa,anio,mes,idpozo")
+    assert tiene_filas(b"idempresa,anio,mes,idpozo\nYPF,2024,1,145604\n")
