@@ -23,6 +23,8 @@ CAUDAL_VENV = os.environ["CAUDAL_VENV"]
 CAUDAL_PROJECT_DIR = Path(os.environ["CAUDAL_PROJECT_DIR"])
 TRANSFORM_DIR = CAUDAL_PROJECT_DIR / "transform"
 EXCLUDE = os.environ.get("CAUDAL_DBT_EXCLUDE", "").split()
+# Cada tarea dbt abre su DuckDB con hasta DBT_DUCKDB_MEMORY_LIMIT: en paralelo agotan la memoria.
+MAX_TASKS = int(os.environ.get("CAUDAL_DBT_MAX_TASKS", "1"))
 
 bronze = [Asset(name=s.asset) for s in source_dags(CAUDAL_PROJECT_DIR / "pipelines")]
 
@@ -32,6 +34,7 @@ with DAG(
     start_date=datetime(2026, 1, 1, tzinfo=UTC),
     catchup=False,
     max_active_runs=1,
+    max_active_tasks=MAX_TASKS,
     tags=["dbt", "transform"],
     doc_md="dbt build de silver y gold sobre Iceberg; se dispara con cualquier bronze nuevo.",
 ):

@@ -69,6 +69,15 @@ def test_transform_se_dispara_por_bronze(dagbag):
     assert dag.max_active_runs == 1
 
 
+def test_transform_limita_las_tareas_dbt_en_paralelo(dagbag):
+    # Cada tarea dbt abre su DuckDB con hasta DBT_DUCKDB_MEMORY_LIMIT (3 GB): seis a la vez
+    # agotaron los 8 GB de WSL (swap lleno, token del api-server vencido, DNS sin respuesta).
+    import os
+
+    esperado = int(os.environ.get("CAUDAL_DBT_MAX_TASKS", "1"))
+    assert dagbag.dags["caudal_transform"].max_active_tasks == esperado
+
+
 def test_transform_publica_gold(dagbag):
     outlets = _outlet_names(dagbag.dags["caudal_transform"].get_task("publicar_gold"))
     assert "gold.fct_produccion_mensual" in outlets
