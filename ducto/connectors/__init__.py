@@ -27,7 +27,7 @@ def get_connector(type_name: str) -> SourceConnector:
 
 
 def _load_builtin() -> None:
-    from ducto.connectors import file  # noqa: F401  (se registra al importarse)
+    from ducto.connectors import file, rest_api  # noqa: F401  (se registran al importarse)
 
 
 __all__ = ["ExtractUnit", "RunContext", "SourceConnector", "get_connector", "register"]

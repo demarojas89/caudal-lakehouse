@@ -114,15 +114,37 @@ def _state_store(project_dir: Path, profile_name: str | None, name: str):
     return StateStore(connect_catalog(profile), profile.catalog.meta_namespace)
 
 
+def _parse_date(value: str | None, option: str):
+    from datetime import date
+
+    from ducto.errors import SpecError
+
+    if value is None:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise SpecError([f"{option}: fecha inválida {value!r} (se espera AAAA-MM-DD)"]) from None
+
+
 @run_app.command("source")
 def run_source_cmd(
-    name: str, project_dir: Path = ProjectDir, profile: str | None = ProfileOpt
+    name: str,
+    project_dir: Path = ProjectDir,
+    profile: str | None = ProfileOpt,
+    from_: str | None = typer.Option(None, "--from", help="Backfill: desde (AAAA-MM-DD)."),
+    to: str | None = typer.Option(None, "--to", help="Backfill: hasta (AAAA-MM-DD)."),
 ) -> None:
     """Corre un source: landing → bronze → estado."""
     from ducto.engine import run_source
 
-    record = _guard(lambda: run_source(*_load(project_dir, profile), name))
-    summary = f"{name}: {record.units} archivos, {record.rows} filas (run {record.run_id})"
+    start = _guard(lambda: _parse_date(from_, "--from"))
+    end = _guard(lambda: _parse_date(to, "--to"))
+    project, prof = _guard(lambda: _load(project_dir, profile))
+    record = _guard(lambda: run_source(project, prof, name, from_=start, to=end))
+    kind = project.sources[name].type
+    units = f"{record.units} archivos, " if kind == "file" else ""
+    summary = f"{name}: {units}{record.rows} filas (run {record.run_id})"
     if record.status == "failed":
         typer.echo(summary, err=True)
         typer.echo(f"error: {record.error}", err=True)

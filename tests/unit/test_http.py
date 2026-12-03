@@ -152,3 +152,16 @@ def test_url_redactada():
     assert "k-123" not in str(e.value)
     assert "api_key=***" in str(e.value)
     assert c.redact("http://api.x/v1/x?api_key=k-123&a=1") == "http://api.x/v1/x?api_key=***&a=1"
+
+
+def test_base_url_y_headers_con_env():
+    fake = Fake(ok())
+    c = conn(base_url="${env:API_URL}", headers={"X-Org": "${env:ORG}"})
+    HttpClient(
+        c,
+        SECRETS,
+        transport=httpx.MockTransport(fake),
+        environ={"API_URL": "http://otra", "ORG": "o1"},
+    ).get("/v1/x")
+    assert str(fake.requests[0].url) == "http://otra/v1/x"
+    assert fake.requests[0].headers["X-Org"] == "o1"

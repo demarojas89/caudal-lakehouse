@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pyiceberg.catalog import Catalog
 
@@ -29,7 +29,13 @@ def connect_catalog(profile: Profile) -> Catalog:
 
 
 def run_source(
-    project: Project, profile: Profile, name: str, *, now: datetime | None = None
+    project: Project,
+    profile: Profile,
+    name: str,
+    *,
+    now: datetime | None = None,
+    from_: date | None = None,
+    to: date | None = None,
 ) -> RunRecord:
     """Corre un source. Una falla de datos queda registrada como `failed` (no lanza); las
     unidades ya commiteadas quedan, con su estado guardado."""
@@ -37,6 +43,8 @@ def run_source(
     if spec is None:
         available = ", ".join(sorted(project.sources)) or "ninguno"
         raise SpecError([f"no existe el source {name!r}; disponibles: {available}"])
+    if (from_ or to) and getattr(spec, "incremental", None) is None:
+        raise SpecError([f"--from/--to solo aplican a sources con incremental ({name} no tiene)"])
 
     started = now or datetime.now(UTC)
     run_id = new_run_id(started)
@@ -47,7 +55,13 @@ def run_source(
     writer = BronzeWriter(catalog)
     store = ObjectStore(profile.storage)
     ctx = RunContext(
-        run_id=run_id, run_date=started.date(), project=project, profile=profile, store=store
+        run_id=run_id,
+        run_date=started.date(),
+        project=project,
+        profile=profile,
+        store=store,
+        window_from=from_,
+        window_to=to,
     )
 
     rows = units = 0

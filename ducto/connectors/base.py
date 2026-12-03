@@ -19,6 +19,7 @@ class ExtractUnit:
     """Una unidad atómica de extracción (un archivo, una respuesta).
 
     `state_after` es el estado completo del source a guardar después de commitear esta unidad.
+    Puede completarse mientras se consumen los `batches` (el motor lo lee después del commit).
     """
 
     origin: str
@@ -34,6 +35,8 @@ class RunContext:
     project: Project
     profile: Profile
     store: ObjectStore
+    window_from: date | None = None  # backfill (--from/--to); solo sources incrementales
+    window_to: date | None = None
 
 
 class SourceConnector(Protocol):

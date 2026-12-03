@@ -5,6 +5,7 @@ Los mensajes de error nunca incluyen el secreto: la URL se redacta antes de most
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable, Mapping
 
@@ -27,6 +28,7 @@ class HttpClient:
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        environ: Mapping[str, str] | None = None,
     ):
         self._conn = conn
         self._sleep = sleep
@@ -34,21 +36,26 @@ class HttpClient:
         self._last_request: float | None = None
         self._secret: str | None = None
 
-        headers = dict(conn.headers)
+        env = os.environ if environ is None else environ
+
+        def resolve(value: str) -> str:
+            return interpolate(value, secrets=secrets, environ=env)
+
+        headers = {k: resolve(v) for k, v in conn.headers.items()}
         self._auth_params: dict[str, str] = {}
         auth = conn.auth
         if auth.type == "api_key":
-            self._secret = interpolate(auth.value, secrets=secrets, environ={})
+            self._secret = resolve(auth.value)
             if auth.in_ == "header":
                 headers[auth.name] = self._secret
             else:
                 self._auth_params[auth.name] = self._secret
         elif auth.type == "bearer":
-            self._secret = interpolate(auth.token, secrets=secrets, environ={})
+            self._secret = resolve(auth.token)
             headers["Authorization"] = f"Bearer {self._secret}"
 
         self._http = httpx.Client(
-            base_url=conn.base_url,
+            base_url=resolve(conn.base_url),
             headers=headers,
             timeout=conn.timeout_s,
             transport=transport,
