@@ -1,4 +1,5 @@
-# Infra local: almacenamiento S3 (Silo, fork mantenido de MinIO) + Lakekeeper (catálogo Iceberg REST).
+# Infra local: almacenamiento S3 (Silo, fork mantenido de MinIO) + Lakekeeper (catálogo Iceberg REST)
+# + API simulada para los tests del conector rest_api.
 # Puertos 8080 y 5432 reservados para Astro CLI: no se publican acá.
 # Uso: docker compose -f infra/local/docker-compose.yml --env-file .env up -d
 name: caudal-local
@@ -74,6 +75,21 @@ services:
       timeout: 10s
       retries: 10
       start_period: 5s
+
+  mock-api:
+    # API simulada (paginaciones page/offset/cursor/Link, auth, fallas). Ver mock_api/app.py.
+    build: ../../mock_api
+    image: caudal-mock-api:0.1.0
+    environment:
+      MOCK_API_KEY: ${MOCK_API_KEY:?falta en .env}
+      MOCK_API_TOKEN: ${MOCK_API_TOKEN:?falta en .env}
+    ports:
+      - "8090:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   minio-data:
