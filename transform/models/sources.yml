@@ -17,3 +17,7 @@ sources:
         description: Precio spot diario del Brent (EIA, serie RBRTE), US$/bbl.
       - name: eia__henry_hub_spot
         description: Precio spot diario del gas en Henry Hub (EIA, serie RNGWHHD), US$/MMBtu.
+      - name: open_meteo__clima_diario
+        description: >
+          Clima diario de Open-Meteo (API de archivo) en sitios de parques eólicos y solares: un
+          registro por sitio y carga, con las series diarias como arreglos JSON en `daily`.

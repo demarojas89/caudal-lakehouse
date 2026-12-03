@@ -28,7 +28,7 @@ def _yaml(dir_: Path, archivo: str, name: str, table: str, schedule: str | None 
 
 def test_source_dags_del_repo():
     dags = source_dags(REPO / "pipelines")
-    assert len(dags) == 4
+    assert len(dags) == len(list((REPO / "pipelines" / "sources").glob("*.yaml")))
     assert (
         SourceDag(
             dag_id="ducto__source__energia_produccion_pozos",

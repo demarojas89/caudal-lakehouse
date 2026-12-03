@@ -16,7 +16,8 @@ REPO = __import__("pathlib").Path(__file__).resolve().parents[2]
 def test_cli_validate_ok():
     r = CliRunner().invoke(app, ["validate", "--project-dir", str(REPO)])
     assert r.exit_code == 0, r.output
-    assert "4 sources" in r.output
+    n = len(list((REPO / "pipelines" / "sources").glob("*.yaml")))
+    assert f"{n} sources" in r.output
 
 
 def test_cli_validate_falla_con_codigo_1(tmp_path):

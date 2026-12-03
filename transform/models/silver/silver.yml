@@ -31,3 +31,37 @@ models:
     columns:
       - name: idpozo
         data_tests: [unique, not_null]
+
+  - name: sitios_renovables
+    description: Sitios de la fuente de clima para renovables (coordenadas aproximadas de parques).
+    columns:
+      - name: sitio
+        data_tests: [unique, not_null]
+      - name: tecnologia
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['eólica', 'solar']
+
+  - name: clima_renovables_diario
+    description: >
+      Clima diario por sitio (Open-Meteo, reanálisis): radiación de onda corta (MJ/m² por día),
+      viento medio y máximo a 100 m (km/h) y temperatura media (°C). Los días recientes pueden
+      venir sin dato (NULL) hasta que el reanálisis los complete.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [sitio, fecha]
+    columns:
+      - name: sitio
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('sitios_renovables')
+                field: sitio
+      - name: fecha
+        data_tests: [not_null]
+      - name: radiacion_mj_m2
+        data_tests: [no_negativo]
+      - name: viento_100m_medio_kmh
+        data_tests: [no_negativo]

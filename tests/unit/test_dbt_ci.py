@@ -177,3 +177,22 @@ def test_dbt_build_ci_marts(ci_db):
     # Meses calendario desde el primer mes con producción, no número de fila.
     assert [d[1] for d in declinacion] == [0, 1, 12]
     assert [d[2] for d in declinacion] == pytest.approx([1.0, 1100 / 1250, 900 / 1250])
+
+
+def test_dbt_build_ci_clima_renovables(ci_db):
+    run_dbt_ci("seed")
+    run_dbt_ci("build", "--select", "+clima_renovables_diario")
+    filas = query(
+        ci_db,
+        "select sitio, fecha::varchar, radiacion_mj_m2 from silver.clima_renovables_diario "
+        "order by sitio, fecha",
+    )
+    # Rawson: gana la segunda carga (valor corregido y un día nuevo sin dato todavía);
+    # Cauchari no vino en la segunda carga y conserva la primera.
+    assert filas == [
+        ("Cauchari", "2025-12-30", 35.0),
+        ("Cauchari", "2025-12-31", 36.0),
+        ("Rawson", "2025-12-30", 30.0),
+        ("Rawson", "2025-12-31", 31.5),
+        ("Rawson", "2026-01-01", None),
+    ]

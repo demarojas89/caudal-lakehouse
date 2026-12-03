@@ -9,6 +9,7 @@ SOURCES = {
     "ducto__source__bcra_tipo_cambio_a3500": "bronze.bcra__tipo_cambio_a3500",
     "ducto__source__eia_brent_spot": "bronze.eia__brent_spot",
     "ducto__source__eia_henry_hub_spot": "bronze.eia__henry_hub_spot",
+    "ducto__source__open_meteo_clima_diario": "bronze.open_meteo__clima_diario",
     "ducto__source__energia_produccion_pozos": "bronze.energia__produccion_pozos",
 }
 
