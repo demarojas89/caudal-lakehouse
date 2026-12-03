@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# Precio spot diario del gas natural en Henry Hub (US$/MMBtu), serie RNGWHHD.
+# La ruta se verifica con la clave de la EIA antes de la primera carga (ver notas-fase3.md).
+kind: source
+name: eia_henry_hub_spot
+type: rest_api
+connection: eia
+request:
+  path: /natural-gas/pri/fut/data/
+  params:
+    frequency: daily
+    "data[0]": value
+    "facets[series][]": RNGWHHD
+    start: "{{ incremental.start }}"
+    end: "{{ incremental.end }}"
+    "sort[0][column]": period
+    "sort[0][direction]": asc
+pagination: { type: offset, offset_param: offset, limit_param: length, page_size: 5000 }
+records_path: "$.response.data[*]"
+incremental: { field: period, initial: 2018-01-01, lookback: 7d }
+primary_key: [period, series]
+schedule: "0 10 * * 1-5"
+target: { table: bronze.eia__henry_hub_spot }

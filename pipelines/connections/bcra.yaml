@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# APIs públicas del BCRA, sin token.
+kind: connection
+name: bcra
+type: rest_api
+base_url: https://api.bcra.gob.ar
+headers: { Accept: application/json }
+retry: { max_attempts: 5, backoff_s: 2 }
+rate_limit: { requests_per_second: 2 }

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# Tipo de cambio mayorista ($ por US$), Comunicación A 3500: API Principales Variables v4.0,
+# variable 5. Es la referencia para valorizar la producción en ARS (spec 7.2).
+kind: source
+name: bcra_tipo_cambio_a3500
+type: rest_api
+connection: bcra
+request:
+  path: /estadisticas/v4.0/monetarias/5
+  params:
+    desde: "{{ incremental.start }}"
+    hasta: "{{ incremental.end }}"
+pagination: { type: offset, offset_param: offset, limit_param: limit, page_size: 3000 }
+records_path: "$.results[0].detalle[*]"
+incremental: { field: fecha, initial: 2018-01-01, lookback: 7d }
+primary_key: [fecha]
+schedule: "0 9 * * 1-5"
+target: { table: bronze.bcra__tipo_cambio_a3500 }

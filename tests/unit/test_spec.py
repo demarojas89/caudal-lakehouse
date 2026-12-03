@@ -29,7 +29,7 @@ def proyecto(tmp_path, conn=CONN, src=SRC):
 
 def test_valida_proyecto_real():
     p = load_project(REPO)
-    assert set(p.sources) == {"energia_produccion_pozos"}
+    assert {"energia_produccion_pozos", "bcra_tipo_cambio_a3500"} <= set(p.sources)
     src = p.sources["energia_produccion_pozos"]
     assert src.target.namespace == "bronze"
     assert src.target.name == "energia__produccion_pozos"

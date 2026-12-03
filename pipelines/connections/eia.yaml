@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# API v2 de la EIA (EE.UU.). Requiere una clave gratuita: EIA_API_KEY en .env.
+kind: connection
+name: eia
+type: rest_api
+base_url: https://api.eia.gov/v2
+auth: { type: api_key, in: query, name: api_key, value: "${secret:EIA_API_KEY}" }
+retry: { max_attempts: 5, backoff_s: 2 }
+rate_limit: { requests_per_second: 4 }
