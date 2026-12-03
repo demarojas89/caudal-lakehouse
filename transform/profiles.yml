@@ -6,6 +6,9 @@ caudal:
       type: duckdb
       path: ":memory:"
       threads: 1
+      settings:
+        # Tope de memoria de DuckDB (la WSL tiene 8 GB y Airflow corre en la misma máquina).
+        memory_limit: "{{ env_var('DBT_DUCKDB_MEMORY_LIMIT', '3GB') }}"
       extensions:
         - httpfs
         - iceberg
