@@ -40,6 +40,8 @@ package = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Los de integración necesitan el compose local: se piden con `-m integration` (el último -m gana).
+addopts = "-m 'not integration'"
 pythonpath = [".", "orchestration"]
 markers = [
     "integration: requiere la infra local (compose) arriba",
