@@ -23,17 +23,49 @@ class SourceDag:
     asset: str  # nombre del Asset de Airflow: la tabla bronze (`bronze.<tabla>`)
 
 
-def source_dags(pipelines_dir: Path) -> list[SourceDag]:
-    """Un DAG por source de `pipelines_dir/sources/*.yaml`, ordenados por nombre."""
-    vistos: dict[str, Path] = {}
-    dags: list[SourceDag] = []
-    for archivo in sorted((pipelines_dir / "sources").glob("*.yaml")):
+@dataclass(frozen=True)
+class SinkDag:
+    dag_id: str
+    sink: str
+    assets: tuple[str, ...]  # Assets gold que lo disparan (todos: AND)
+
+
+def _docs(pipelines_dir: Path, folder: str, kind: str):
+    """(archivo, documento) de cada YAML de `folder` con el `kind` esperado."""
+    for archivo in sorted((pipelines_dir / folder).glob("*.yaml")):
         try:
             doc = yaml.safe_load(archivo.read_text(encoding="utf-8"))
         except yaml.YAMLError as e:
             raise PlanError(f"{archivo.name}: YAML inválido: {e}") from None
-        if not isinstance(doc, dict) or doc.get("kind") != "source":
-            continue
+        if isinstance(doc, dict) and doc.get("kind") == kind:
+            yield archivo, doc
+
+
+def sink_dags(pipelines_dir: Path) -> list[SinkDag]:
+    """Un DAG por sink de `pipelines_dir/sinks/*.yaml`, ordenados por nombre."""
+    vistos: dict[str, Path] = {}
+    dags: list[SinkDag] = []
+    for archivo, doc in _docs(pipelines_dir, "sinks", "sink"):
+        name, model = doc.get("name"), doc.get("model")
+        if not isinstance(name, str) or not name:
+            raise PlanError(f"{archivo.name}: falta `name`")
+        if not isinstance(model, str) or not model:
+            raise PlanError(f"{archivo.name}: falta `model`")
+        if name in vistos:
+            raise PlanError(
+                f"{archivo.name}: el sink {name!r} ya está definido en {vistos[name].name}"
+            )
+        vistos[name] = archivo
+        depends_on = doc.get("depends_on") or [model]
+        dags.append(SinkDag(dag_id=f"ducto__sink__{name}", sink=name, assets=tuple(depends_on)))
+    return sorted(dags, key=lambda d: d.sink)
+
+
+def source_dags(pipelines_dir: Path) -> list[SourceDag]:
+    """Un DAG por source de `pipelines_dir/sources/*.yaml`, ordenados por nombre."""
+    vistos: dict[str, Path] = {}
+    dags: list[SourceDag] = []
+    for archivo, doc in _docs(pipelines_dir, "sources", "source"):
         name = doc.get("name")
         table = (
             (doc.get("target") or {}).get("table") if isinstance(doc.get("target"), dict) else None

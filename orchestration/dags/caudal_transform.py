@@ -28,7 +28,7 @@ bronze = [Asset(name=s.asset) for s in source_dags(CAUDAL_PROJECT_DIR / "pipelin
 
 with DAG(
     dag_id="caudal_transform",
-    schedule=reduce(operator.or_, bronze),
+    schedule=reduce(operator.or_, bronze) if bronze else None,
     start_date=datetime(2026, 1, 1, tzinfo=UTC),
     catchup=False,
     max_active_runs=1,

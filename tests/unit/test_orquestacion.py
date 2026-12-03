@@ -8,10 +8,12 @@ import pytest
 from include.caudal_orq.ducto_task import (
     DuctoFallo,
     SinDatosNuevos,
+    comando_sink,
     comando_source,
+    correr_sink,
     correr_source,
 )
-from include.caudal_orq.plan import PlanError, SourceDag, source_dags
+from include.caudal_orq.plan import PlanError, SinkDag, SourceDag, sink_dags, source_dags
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -131,3 +133,84 @@ def test_json_inesperado_con_exit_0_falla():
         runner = FakeRunner(stdout=stdout)
         with pytest.raises(DuctoFallo, match="inesperad"):
             correr_source("s", ducto_bin="bin/ducto", project_dir="proj", runner=runner)
+
+
+# --- sinks ------------------------------------------------------------------------------
+
+
+def _sink(dir_: Path, archivo: str, texto: str):
+    (dir_ / "sinks").mkdir(parents=True, exist_ok=True)
+    (dir_ / "sinks" / archivo).write_text(texto)
+
+
+def test_sink_dags_del_repo():
+    assert sink_dags(REPO / "pipelines") == [
+        SinkDag(
+            dag_id="ducto__sink__export_valorizacion_partner",
+            sink="export_valorizacion_partner",
+            assets=("gold.fct_valorizacion_mensual",),
+        ),
+        SinkDag(
+            dag_id="ducto__sink__reporte_mensual_operadoras",
+            sink="reporte_mensual_operadoras",
+            assets=("gold.mart_produccion_operadora",),
+        ),
+    ]
+
+
+def test_sink_sin_depends_on_usa_el_modelo(tmp_path):
+    _sink(tmp_path, "a.yaml", "kind: sink\nname: a\nmodel: gold.m\n")
+    _sink(tmp_path, "b.yaml", "kind: sink\nname: b\nmodel: gold.m\ndepends_on: [gold.x, gold.y]\n")
+    assert [d.assets for d in sink_dags(tmp_path)] == [("gold.m",), ("gold.x", "gold.y")]
+
+
+def test_sin_carpeta_de_sinks_no_hay_dags(tmp_path):
+    assert sink_dags(tmp_path) == []
+
+
+def test_sink_yaml_sin_model_nombra_el_archivo(tmp_path):
+    _sink(tmp_path, "x.yaml", "kind: sink\nname: x\n")
+    with pytest.raises(PlanError, match="x.yaml"):
+        sink_dags(tmp_path)
+
+
+def test_sink_nombre_repetido_falla(tmp_path):
+    _sink(tmp_path, "uno.yaml", "kind: sink\nname: a\nmodel: gold.m\n")
+    _sink(tmp_path, "dos.yaml", "kind: sink\nname: a\nmodel: gold.m\n")
+    with pytest.raises(PlanError, match="uno.yaml"):
+        sink_dags(tmp_path)
+
+
+def test_comando_sink():
+    assert comando_sink("bin/ducto", "proj", "k") == [
+        "bin/ducto",
+        "run",
+        "sink",
+        "k",
+        "--json",
+        "--project-dir",
+        "proj",
+    ]
+
+
+def test_correr_sink_publica():
+    runner = FakeRunner(stdout=_json(rows=13, skipped=False))
+    assert correr_sink("k", ducto_bin="b", project_dir="p", runner=runner)["rows"] == 13
+
+
+def test_correr_sink_sin_cambios():
+    runner = FakeRunner(stdout=_json(status="skipped", rows=0, skipped=True))
+    with pytest.raises(SinDatosNuevos):
+        correr_sink("k", ducto_bin="b", project_dir="p", runner=runner)
+
+
+def test_correr_sink_vacio_no_es_skip():
+    # Un modelo vacío publica 0 filas: la corrida terminó bien y no hay nada que saltear.
+    runner = FakeRunner(stdout=_json(rows=0, units=0, skipped=False))
+    assert correr_sink("k", ducto_bin="b", project_dir="p", runner=runner)["rows"] == 0
+
+
+def test_correr_sink_falla():
+    out = _json(status="failed", rows=1, error="1 lotes a dead letter: HTTP 503", skipped=False)
+    with pytest.raises(DuctoFallo, match="dead letter"):
+        correr_sink("k", ducto_bin="b", project_dir="p", runner=FakeRunner(1, out))

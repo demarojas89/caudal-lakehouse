@@ -89,3 +89,37 @@ def test_ingest_tiene_timeout(dagbag):
     # Con max_active_runs=1, una corrida colgada bloquearía el source para siempre.
     for dag_id in SOURCES:
         assert dagbag.dags[dag_id].get_task("ingest").execution_timeout is not None, dag_id
+
+
+SINKS = {
+    "ducto__sink__reporte_mensual_operadoras": {"gold.mart_produccion_operadora"},
+    "ducto__sink__export_valorizacion_partner": {"gold.fct_valorizacion_mensual"},
+}
+
+
+def test_un_dag_por_sink(dagbag):
+    ids = {d for d in dagbag.dag_ids if d.startswith("ducto__sink__")}
+    assert ids == set(SINKS)
+
+
+def test_sink_se_dispara_por_gold(dagbag):
+    for dag_id, assets in SINKS.items():
+        dag = dagbag.dags[dag_id]
+        assert _asset_names(dag.timetable.asset_condition) == assets, dag_id
+
+
+def test_sink_no_se_pisa(dagbag):
+    for dag_id in SINKS:
+        dag = dagbag.dags[dag_id]
+        assert dag.max_active_runs == 1, dag_id
+        assert dag.catchup is False, dag_id
+        publish = dag.get_task("publish")
+        assert publish.execution_timeout is not None
+        assert publish.outlets == []
+
+
+def test_los_sinks_escuchan_assets_que_transform_publica(dagbag):
+    # Un sink que espera un Asset que nadie emite no correría nunca (salvo los de la EIA,
+    # excluidos en local).
+    publicados = set(_outlet_names(dagbag.dags["caudal_transform"].get_task("publicar_gold")))
+    assert SINKS["ducto__sink__reporte_mensual_operadoras"] <= publicados
