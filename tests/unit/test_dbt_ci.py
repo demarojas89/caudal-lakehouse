@@ -128,3 +128,44 @@ def test_dbt_build_ci_valorizacion(ci_db):
     assert feb[1] is None and feb[4] is None and feb[5] is None
     assert feb[3] == pytest.approx(1100.0 * 6.2898 * 64.0)
     assert query(ci_db, "select count(*) from gold.fct_valorizacion_mensual") == [(7,)]
+
+
+def test_dbt_build_ci_marts(ci_db):
+    run_dbt_ci("seed")
+    run_dbt_ci(
+        "build",
+        "--select",
+        "+mart_produccion_operadora+",
+        "+mart_produccion_cuenca+",
+        "+mart_declinacion_pozos+",
+    )
+    operadora = query(
+        ci_db,
+        "select mes::varchar, idempresa, empresa, petroleo_m3, gas_mil_m3, agua_m3, pozos_activos "
+        "from gold.mart_produccion_operadora order by 1, 2",
+    )
+    assert len(operadora) == 7
+    assert operadora[0] == ("2021-01-01", "PAE", "PAN AMERICAN ENERGY SL", 55.75, 120.5, 300.0, 1)
+    # Z001 en 2022-01: petróleo 0 y gas no informado → sin pozos activos.
+    assert ("2022-01-01", "Z001") in [o[:2] for o in operadora]
+    assert [o[6] for o in operadora if o[:2] == ("2022-01-01", "Z001")] == [0]
+
+    cuenca = query(
+        ci_db,
+        "select cuenca, es_no_convencional, es_vaca_muerta, petroleo_m3 "
+        "from gold.mart_produccion_cuenca where mes = '2021-01-01' order by 1, 2",
+    )
+    assert cuenca == [
+        ("GOLFO SAN JORGE", False, False, 55.75),
+        ("NEUQUINA", False, False, 3.2),
+        ("NEUQUINA", True, True, 1250.0),
+    ]
+
+    declinacion = query(
+        ci_db,
+        "select mes::varchar, mes_desde_inicio, petroleo_relativo_pico "
+        "from gold.mart_declinacion_pozos where idpozo = 145604 order by 1",
+    )
+    # Meses calendario desde el primer mes con producción, no número de fila.
+    assert [d[1] for d in declinacion] == [0, 1, 12]
+    assert [d[2] for d in declinacion] == pytest.approx([1.0, 1100 / 1250, 900 / 1250])

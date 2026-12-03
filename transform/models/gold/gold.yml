@@ -184,3 +184,88 @@ models:
         data_type: double
       - name: valor_total_ars
         data_type: double
+
+  - name: mart_produccion_operadora
+    description: >
+      Producción mensual por operadora (la de cada mes). pozos_activos cuenta pozos con
+      petróleo o gas > 0. Sin valorización (ver fct_valorizacion_mensual).
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [mes, idempresa]
+    columns:
+      - name: mes
+        data_type: date
+        data_tests: [not_null]
+      - name: idempresa
+        data_type: varchar
+      - name: empresa
+        data_type: varchar
+      - name: petroleo_m3
+        data_type: double
+      - name: petroleo_bbl
+        data_type: double
+      - name: gas_mil_m3
+        data_type: double
+      - name: gas_mmbtu
+        data_type: double
+      - name: agua_m3
+        data_type: double
+      - name: pozos_activos
+        data_type: bigint
+
+  - name: mart_produccion_cuenca
+    description: >
+      Producción mensual por cuenca, con las banderas no convencional y Vaca Muerta de
+      dim_pozo (atributos del último mes informado de cada pozo).
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [mes, cuenca, es_no_convencional, es_vaca_muerta]
+    columns:
+      - name: mes
+        data_type: date
+        data_tests: [not_null]
+      - name: cuenca
+        data_type: varchar
+      - name: es_no_convencional
+        data_type: boolean
+      - name: es_vaca_muerta
+        data_type: boolean
+      - name: petroleo_m3
+        data_type: double
+      - name: petroleo_bbl
+        data_type: double
+      - name: gas_mil_m3
+        data_type: double
+      - name: gas_mmbtu
+        data_type: double
+      - name: agua_m3
+        data_type: double
+      - name: pozos_activos
+        data_type: bigint
+
+  - name: mart_declinacion_pozos
+    description: >
+      Curva de declinación por pozo: meses calendario desde el primer mes con producción y
+      producción relativa al pico del pozo.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [idpozo, mes]
+    columns:
+      - name: idpozo
+        data_type: bigint
+        data_tests: [not_null]
+      - name: mes
+        data_type: date
+        data_tests: [not_null]
+      - name: primer_mes_productivo
+        data_type: date
+      - name: mes_desde_inicio
+        data_type: integer
+      - name: petroleo_m3
+        data_type: double
+      - name: gas_mil_m3
+        data_type: double
+      - name: petroleo_relativo_pico
+        data_type: double
+      - name: gas_relativo_pico
+        data_type: double
