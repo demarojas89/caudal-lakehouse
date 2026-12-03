@@ -165,3 +165,64 @@ def test_base_url_y_headers_con_env():
     ).get("/v1/x")
     assert str(fake.requests[0].url) == "http://otra/v1/x"
     assert fake.requests[0].headers["X-Org"] == "o1"
+
+
+# --- send (POST/PUT) --------------------------------------------------------------------
+
+
+def test_post_envia_json_y_headers():
+    import json
+
+    fake = Fake(httpx.Response(201))
+    c = client(conn(auth={"type": "bearer", "token": "${secret:TOKEN}"}), fake)
+    r = c.send("POST", "/v1/r", json=[{"a": 1}], headers={"X-Ducto-Batch": "1"})
+    assert r.status_code == 201
+    req = fake.requests[0]
+    assert req.method == "POST"
+    assert json.loads(req.content) == [{"a": 1}]
+    assert req.headers["X-Ducto-Batch"] == "1"
+    assert req.headers["Authorization"] == "Bearer t-456"
+
+
+def test_put_con_params():
+    fake = Fake(httpx.Response(200))
+    client(conn(), fake).send("PUT", "/v1/r", params={"x": "1"}, json={})
+    assert fake.requests[0].method == "PUT"
+    assert fake.requests[0].url.params["x"] == "1"
+
+
+def test_post_reintenta_503():
+    fake = Fake(httpx.Response(503), httpx.Response(201))
+    assert client(conn(), fake).send("POST", "/v1/r", json=[]).status_code == 201
+    assert len(fake.requests) == 2
+
+
+def test_post_422_falla_sin_reintentar():
+    fake = Fake(httpx.Response(422, text="inválido"))
+    with pytest.raises(SourceError, match=r"POST http://api.x/v1/r: HTTP 422: inválido"):
+        client(conn(), fake).send("POST", "/v1/r", json=[])
+    assert len(fake.requests) == 1
+
+
+def test_error_de_post_redacta_el_secreto():
+    fake = Fake(httpx.Response(400, text="token t-456 rechazado"))
+    c = client(conn(auth={"type": "bearer", "token": "${secret:TOKEN}"}), fake)
+    with pytest.raises(SourceError) as e:
+        c.send("POST", "/v1/r", json=[])
+    assert "t-456" not in str(e.value)
+
+
+def test_redacta_secreto_codificado():
+    secrets = EnvSecretResolver({"API_KEY": "a+b/c="})
+    fake = Fake(httpx.Response(404))
+    c = HttpClient(
+        conn(auth={"type": "api_key", "in": "query", "name": "k", "value": "${secret:API_KEY}"}),
+        secrets,
+        transport=httpx.MockTransport(fake),
+        sleep=lambda s: None,
+    )
+    with pytest.raises(SourceError) as e:
+        c.get("/v1/x")
+    msg = str(e.value)
+    assert "a+b/c=" not in msg and "a%2Bb%2Fc%3D" not in msg
+    assert "***" in msg

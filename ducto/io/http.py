@@ -1,4 +1,4 @@
-"""Cliente HTTP de los sources `rest_api`: auth, reintentos con backoff y rate limit.
+"""Cliente HTTP de los sources y sinks `rest_api`: auth, reintentos con backoff y rate limit.
 
 Los mensajes de error nunca incluyen el secreto: la URL se redacta antes de mostrarla.
 """
@@ -8,6 +8,8 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Callable, Mapping
+from typing import Any
+from urllib.parse import quote, quote_plus
 
 import httpx
 
@@ -62,8 +64,13 @@ class HttpClient:
             follow_redirects=True,
         )
 
-    def redact(self, url: str) -> str:
-        return url.replace(self._secret, _REDACTED) if self._secret else url
+    def redact(self, text: str) -> str:
+        """Quita el secreto del texto, también en sus formas codificadas para URL."""
+        if not self._secret:
+            return text
+        for form in {self._secret, quote(self._secret, safe=""), quote_plus(self._secret)}:
+            text = text.replace(form, _REDACTED)
+        return text
 
     def _throttle(self) -> None:
         if self._conn.rate_limit is None:
@@ -88,8 +95,22 @@ class HttpClient:
 
     def get(self, url_or_path: str, params: Mapping[str, str] | None = None) -> httpx.Response:
         """GET con reintentos ante 429, 5xx y errores de red. Otros 4xx fallan enseguida."""
+        return self.send("GET", url_or_path, params=params)
+
+    def send(
+        self,
+        method: str,
+        url_or_path: str,
+        *,
+        params: Mapping[str, str] | None = None,
+        json: Any = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> httpx.Response:
+        """Pedido con reintentos ante 429, 5xx y errores de red. Otros 4xx fallan enseguida."""
         merged = {**(params or {}), **self._auth_params}
-        request = self._http.build_request("GET", url_or_path, params=merged or None)
+        request = self._http.build_request(
+            method, url_or_path, params=merged or None, json=json, headers=headers
+        )
         shown = self.redact(str(request.url))
         attempts = self._conn.retry.max_attempts
         last = ""
@@ -105,11 +126,11 @@ class HttpClient:
                     return response
                 if response.status_code not in _RETRYABLE:
                     body = self.redact(response.text[:200])
-                    raise SourceError(f"GET {shown}: HTTP {response.status_code}: {body}")
+                    raise SourceError(f"{method} {shown}: HTTP {response.status_code}: {body}")
                 last = f"HTTP {response.status_code}"
             if attempt < attempts:
                 self._sleep(self._backoff(attempt, response))
-        raise SourceError(f"GET {shown}: {last} tras {attempts} intentos")
+        raise SourceError(f"{method} {shown}: {last} tras {attempts} intentos")
 
     def close(self) -> None:
         self._http.close()
