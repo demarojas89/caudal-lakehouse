@@ -1,37 +1,111 @@
 # caudal-lakehouse
 
-Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio: ingesta y egreso declarativos en YAML (motor `ducto`), lakehouse Iceberg (MinIO + Lakekeeper), transformaciones dbt + DuckDB, orquestación Airflow 3 (Astro CLI) y dashboard Evidence.
+Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio. Caso de uso: **producción de petróleo y gas de Argentina valorizada en USD y ARS**.
 
-Caso de uso: producción de petróleo y gas de Argentina valorizada en USD/ARS.
+- **Ingesta y egreso declarativos en YAML** con un motor propio, `ducto`: conexiones, sources y sinks se describen en `pipelines/` y el motor hace el resto (paginación, incremental, reintentos, estado, dead letter).
+- **Lakehouse Iceberg** sobre almacenamiento S3 (MinIO local) con catálogo REST (Lakekeeper).
+- **Transformaciones dbt + DuckDB** que leen y escriben Iceberg (silver → gold), con tests y contratos.
+- **Orquestación Airflow 3** (Astro CLI): un DAG por source y por sink, generados desde los YAML y encadenados por Assets.
+- **Dashboard Evidence** publicado en GitHub Pages desde un snapshot agregado de gold.
+
+```
+ CSV Secretaría de Energía ─┐                    ┌──────────── lakehouse Iceberg ────────────┐
+ API BCRA (A 3500) ─────────┼─► ducto ─► landing ─► bronze ─► dbt ─► silver ─► gold ──────────┼─► ducto (sinks) ─► API partner / Parquet
+ API EIA (Brent, HH) ───────┘   (YAML)              (texto)          (tipado)  (dims, hechos,  │
+                                                                               marts)         └─► snapshot ─► Evidence (GitHub Pages)
+                     Airflow: source ─(Asset bronze)─► caudal_transform ─(Assets gold)─► sinks
+```
 
 ## Requisitos
 
-- Windows con WSL2 (Ubuntu) y al menos 8 GB asignados a WSL (`%UserProfile%\.wslconfig`).
-- Docker Engine dentro de WSL (`scripts/setup/install-docker-wsl.sh`).
-- [`uv`](https://docs.astral.sh/uv/) con Python 3.12.
-- Astro CLI.
+- Windows con WSL2 (Ubuntu) y **8 GB** asignados a WSL (`%UserProfile%\.wslconfig`, `memory=8GB`). Todo corre dentro de WSL, en el filesystem de Linux (`~/projects/caudal-lakehouse`), nunca bajo `/mnt/c`.
+- Docker Engine dentro de WSL: `scripts/setup/install-docker-wsl.sh`.
+- [`uv`](https://docs.astral.sh/uv/) (Python 3.12 lo instala `uv` según `.python-version`).
+- [Astro CLI](https://www.astronomer.io/docs/astro/cli/install-cli) 1.48 para Airflow.
+- Node 22 para el dashboard (solo si se quiere construirlo en local).
+- Una clave gratuita de la [API de la EIA](https://www.eia.gov/opendata/register.php) para los precios (sin ella, todo funciona menos la valorización).
 
-El repo vive en el filesystem de Linux (`~/projects/caudal-lakehouse`), nunca bajo `/mnt/c`.
+Puertos usados: 8080 y 5432 quedan para Astro (Airflow y su Postgres), MinIO 9000/9001, Lakekeeper 8181, API simulada 8090.
 
 ## Arranque
 
-Una sola vez, para que el endpoint S3 local (`caudal-minio`) resuelva también desde WSL:
-
 ```bash
-sudo bash scripts/setup/configure-hosts-wsl.sh
-```
-
-Después:
-
-```bash
-cp .env.example .env
+sudo bash scripts/setup/configure-hosts-wsl.sh   # una vez: `caudal-minio` resuelve también desde WSL
+cp .env.example .env                              # y completar EIA_API_KEY (si falta, dejar CAUDAL_DBT_EXCLUDE=tag:eia+)
 uv sync
-docker compose -f infra/local/docker-compose.yml --env-file .env up -d
-bash infra/local/bootstrap.sh
-uv run pytest -v
+bash scripts/dev/levantar.sh                      # compose + bootstrap del lakehouse + Airflow
 ```
+
+`levantar.sh` es idempotente: levanta MinIO, Lakekeeper y la API simulada (`infra/local/docker-compose.yml`), crea buckets, warehouse y namespaces (`infra/local/bootstrap.sh`), copia el proyecto a la imagen de Airflow (`scripts/orquestacion/preparar.sh`) y arranca Astro. La UI de Airflow queda en la URL que imprime Astro al arrancar.
+
+Para trabajar sin Airflow alcanza con el compose: `docker compose -f infra/local/docker-compose.yml --env-file .env up -d --build` y `bash infra/local/bootstrap.sh`.
+
+## De punta a punta, a mano
+
+Con el `.env` cargado (`set -a && . ./.env && set +a`):
+
+```bash
+uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a s3://landing-drop
+uv run ducto run source energia_produccion_pozos                     # → bronze.energia__produccion_pozos
+uv run ducto run source bcra_tipo_cambio_a3500
+uv run ducto run source eia_brent_spot
+uv run ducto run source eia_henry_hub_spot
+uv run dbt build --project-dir transform --profiles-dir transform    # silver + gold
+uv run ducto run sink reporte_mensual_operadoras                     # POST a la API simulada
+uv run ducto run sink export_valorizacion_partner                    # Parquet a s3://partner-exports
+uv run python -m scripts.dashboard.snapshot                          # snapshot para el dashboard
+cd dashboard && npm ci && npm run sources && npm run dev             # Evidence en local
+```
+
+En Airflow la cadena es automática: cada source tiene su DAG (`ducto__source__<nombre>`, con el `schedule` del YAML), una carga nueva en bronze dispara `caudal_transform` (dbt con Cosmos) y los Assets `gold.*` disparan los DAGs de los sinks (`ducto__sink__<nombre>`).
+
+## Agregar una fuente
+
+Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente en 5 minutos](docs/guia-agregar-una-fuente.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
+
+## Estructura
+
+| Carpeta | Qué hay |
+|---|---|
+| `ducto/` | El motor: spec Pydantic de los YAML, conectores (`file`, `rest_api`), sinks (`rest_api`, `file`), escritura de bronze con PyIceberg, lectura de gold con DuckDB, estado, corridas y dead letter en `ducto_meta`, CLI |
+| `pipelines/` | Conexiones, sources y sinks del caso de uso |
+| `profiles/` | Perfiles de configuración `local` y `aws` (hosts, buckets y catálogo salen de acá, nunca del código) |
+| `transform/` | Proyecto dbt `caudal_transform` (silver y gold sobre Iceberg; target `ci` con fixtures) |
+| `orchestration/` | Proyecto Astro: DAGs generados desde `pipelines/` y dbt con Cosmos |
+| `dashboard/` | Proyecto Evidence y snapshot versionado ([README](dashboard/README.md)) |
+| `mock_api/` | API simulada: paginaciones `page`/`offset`/`cursor` y receptor de los sinks |
+| `scripts/` | Utilidades fuera del framework: descarga de la producción, snapshot del dashboard, consola SQL, arranque |
+| `infra/local/` | Compose local (MinIO, Lakekeeper, API simulada) y bootstrap |
+| `tests/` | Unitarios e integración |
+| `docs/` | Diseño, roadmap, planes por fase, ADRs y notas de cada fase |
+
+## Desarrollo
+
+```bash
+uv run pytest -q                                  # unitarios (sin infraestructura)
+uv run pytest -m integration -q                   # integración (requiere el compose arriba)
+uv run ruff check . && uv run ruff format --check .
+uv run ducto validate && uv run ducto schema --check
+uv run dbt build --project-dir transform --profiles-dir transform --target ci   # dbt con fixtures, sin red
+cd orchestration && astro dev pytest --env ../.env                              # tests de los DAGs
+uv run python -m scripts.dev.consultar "select * from lake.gold.dim_empresa limit 5"   # SQL sobre el lakehouse
+bash scripts/dev/harlequin.sh                     # IDE SQL en la terminal
+```
+
+La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infraestructura: ruff, tests unitarios (incluye un test que rechaza hosts, puertos y rutas locales en el código del motor), `ducto validate`, `ducto schema --check` y dbt con el target `ci`. El dashboard se publica con `.github/workflows/dashboard.yml`.
+
+**Memoria:** con 8 GB en WSL no conviene correr a la vez dbt, Airflow, los tests de integración y el build de Evidence (~3 GB). `caudal_transform` corre una tarea dbt por vez (`CAUDAL_DBT_MAX_TASKS`).
+
+## Estado y limitaciones
+
+- Fases 0 a 7 completas; ver el [roadmap](docs/PLAN.md). Siguen la extensión con una fuente de renovables solo con YAML y la fase de nube (AWS).
+- La valorización es **indicativa**: precios de referencia internacionales (Brent, Henry Hub), no precios realizados ni regalías.
+- La producción se cargó desde Internet Archive porque el portal de datos de la Secretaría estaba caído; diciembre de 2023 está incompleto.
+- El perfil `aws` existe para probar que nada está atado a lo local; el código de AWS (SigV4, Secrets Manager, Terraform) es de la fase de nube.
 
 ## Documentación
 
-- Diseño: `docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md`
-- Roadmap: `docs/PLAN.md`
+- Diseño: [docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md](docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md)
+- Roadmap: [docs/PLAN.md](docs/PLAN.md)
+- Decisiones: [docs/adr/README.md](docs/adr/README.md) (ADRs y notas de cada fase)
+- Guía: [docs/guia-agregar-una-fuente.md](docs/guia-agregar-una-fuente.md)
