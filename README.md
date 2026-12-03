@@ -35,9 +35,10 @@ sudo bash scripts/setup/configure-hosts-wsl.sh   # una vez: `caudal-minio` resue
 cp .env.example .env                              # y completar EIA_API_KEY (si falta, dejar CAUDAL_DBT_EXCLUDE=tag:eia+)
 uv sync
 bash scripts/dev/levantar.sh                      # compose + bootstrap del lakehouse + Airflow
+bash scripts/dev/bajar.sh                         # apaga todo y libera memoria (los datos quedan)
 ```
 
-`levantar.sh` es idempotente: levanta MinIO, Lakekeeper y la API simulada (`infra/local/docker-compose.yml`), crea buckets, warehouse y namespaces (`infra/local/bootstrap.sh`), copia el proyecto a la imagen de Airflow (`scripts/orquestacion/preparar.sh`) y arranca Astro. La UI de Airflow queda en la URL que imprime Astro al arrancar.
+`levantar.sh` es idempotente: levanta MinIO, Lakekeeper y la API simulada (`infra/local/docker-compose.yml`), crea buckets, warehouse y namespaces (`infra/local/bootstrap.sh`), copia el proyecto a la imagen de Airflow (`scripts/orquestacion/preparar.sh`) y arranca Astro. La UI de Airflow queda en la URL que imprime Astro al arrancar. Para apagar todo: `bash scripts/dev/bajar.sh` (conserva el lakehouse); con `--borrar-datos` borra también los volúmenes y pide confirmación.
 
 MinIO, Lakekeeper y la API simulada viven en un compose **separado** del de Astro (`infra/local/`); los contenedores de Airflow se unen a su red (`caudal-local_default`) con `orchestration/docker-compose.override.yml`, que además apunta `ICEBERG_CATALOG_URI` y `MOCK_API_URL` a los nombres de servicio. Para trabajar sin Airflow alcanza con el compose: `docker compose -f infra/local/docker-compose.yml --env-file .env up -d --build` y `bash infra/local/bootstrap.sh`.
 

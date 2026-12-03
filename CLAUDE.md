@@ -79,6 +79,7 @@ uv run dbt build --project-dir transform --profiles-dir transform --exclude tag:
 uv run dbt seed --project-dir transform --profiles-dir transform --target ci && uv run dbt build --project-dir transform --profiles-dir transform --target ci   # fixtures en DuckDB, sin red (seed primero)
 
 bash scripts/dev/levantar.sh              # todo: compose + bootstrap + preparar + Airflow (Astro)
+bash scripts/dev/bajar.sh                 # apaga Airflow y el compose (datos quedan); --borrar-datos borra volúmenes (pide confirmación)
 bash scripts/orquestacion/preparar.sh     # recopia pipelines/profiles/transform/ducto a orchestration/include/caudal
 cd orchestration && astro dev pytest --env ../.env   # tests de los DAGs (en el contenedor)
 
