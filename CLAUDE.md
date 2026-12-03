@@ -27,8 +27,9 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 2 completa (2026-12-03): núcleo `ducto` (perfiles, spec, CLI, landing, bronze, `ducto_meta`), conector `file`, `transform/` con `silver.produccion_pozo_mensual` y producción real cargada desde Internet Archive (el portal estaba caído). Decisiones y mediciones en `docs/adr/notas-fase2.md`.
 - Fase 3 completa salvo la EIA (2026-12-03): conector `rest_api`, API simulada (`mock_api/`, puerto 8090) y BCRA A 3500 cargado. **La EIA espera `EIA_API_KEY` en `.env`** (ver `docs/adr/notas-fase3.md`).
 - Fase 4 completa (2026-12-03): silver (cotizaciones, precios, pozos), gold (dimensiones, `fct_produccion_mensual`, `fct_valorizacion_mensual`, marts de operadora, cuenca y declinación) con contratos, y target `ci` sin infraestructura. Producción real 2018-2023 en el lakehouse (diciembre de 2023 incompleto). En local se corre `--exclude tag:eia+` hasta tener la clave de la EIA. Ver `docs/adr/notas-fase4.md`.
-- Las fases 2 a 4 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
-- Siguiente: plan de la Fase 5 (orquestación con Astro).
+- Fase 5 completa (2026-12-03): proyecto Astro en `orchestration/` (runtime 3.4-1, Airflow 3.4), un DAG por source generado desde los YAML, `caudal_transform` con Cosmos disparado por Assets de bronze y Assets `gold.*` publicados. `ducto` y dbt corren en un venv propio de la imagen. Ver `docs/adr/notas-fase5.md`.
+- Las fases 2 a 5 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
+- Siguiente: plan de la Fase 6 (sinks `rest_api` y `file`, disparados por los Assets `gold.*`).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
@@ -40,6 +41,7 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - El endpoint S3 local es `http://caudal-minio:9000` desde todos lados (WSL y contenedores). No usar `localhost:9000` ni `minio:9000`.
 - En dbt sobre Iceberg usar `materialized='iceberg_table'`, no `table`: la de dbt-duckdb renombra dentro de una transacción y el catálogo REST no lo soporta. Tampoco sirve `--full-refresh`: para reconstruir un incremental se borra la tabla (PyIceberg `drop_table`) y se corre de nuevo.
 - Los modelos que dependen de la EIA llevan `tags: ['eia']`.
+- Airflow no importa `ducto`: lo invoca por CLI desde su venv (`$CAUDAL_VENV`). `orchestration/include/caudal/` es una copia generada por `scripts/orquestacion/preparar.sh`: no se edita a mano.
 - **Nada de hosts, puertos ni rutas locales en el código.** Todo sale de variables de entorno o de perfiles de configuración (`local` / `aws`).
 - Versiones de imágenes y librerías **fijadas**, nunca `latest`.
 - TDD: el test primero, y commits chicos por tarea, como indica el plan.
@@ -65,4 +67,8 @@ uv run ducto state show|reset <name>
 uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a landing-drop
 uv run dbt build --project-dir transform --profiles-dir transform --exclude tag:eia+   # silver + gold en local (requiere .env)
 uv run dbt build --project-dir transform --profiles-dir transform --target ci          # fixtures en DuckDB, sin red (antes: dbt seed --target ci)
+
+bash scripts/dev/levantar.sh              # todo: compose + bootstrap + preparar + Airflow (Astro)
+bash scripts/orquestacion/preparar.sh     # recopia pipelines/profiles/transform/ducto a orchestration/include/caudal
+cd orchestration && astro dev pytest --env ../.env   # tests de los DAGs (en el contenedor)
 ```

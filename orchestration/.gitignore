@@ -22,3 +22,6 @@ include/caudal/
 
 # Lock local de Astro CLI
 .astro/config.yaml.lock
+
+# Lo crea Astro CLI al correr los tests
+dags/.airflowignore
