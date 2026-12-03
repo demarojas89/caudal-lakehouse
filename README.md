@@ -11,8 +11,9 @@ Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio. C
 ```
  CSV Secretaría de Energía ─┐                    ┌──────────── lakehouse Iceberg ────────────┐
  API BCRA (A 3500) ─────────┼─► ducto ─► landing ─► bronze ─► dbt ─► silver ─► gold ──────────┼─► ducto (sinks) ─► API partner / Parquet
- API EIA (Brent, HH) ───────┘   (YAML)              (texto)          (tipado)  (dims, hechos,  │
-                                                                               marts)         └─► snapshot ─► Evidence (GitHub Pages)
+ API EIA (Brent, HH) ───────┤   (YAML)              (texto)          (tipado)  (dims, hechos,  │
+ API Open-Meteo (clima) ────┘                                                  marts)          │
+                                                                                               └─► snapshot ─► Evidence (GitHub Pages)
                      Airflow: source ─(Asset bronze)─► caudal_transform ─(Assets gold)─► sinks
 ```
 
@@ -99,7 +100,7 @@ La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infr
 
 ## Estado y limitaciones
 
-- Fases 0 a 8 completas; ver el [roadmap](docs/PLAN.md). Siguen la extensión con una fuente de renovables solo con YAML y la fase de nube (AWS). El repo todavía no está publicado en GitHub: la CI y el dashboard se activan con el primer push.
+- Fases 0 a 9 completas; ver el [roadmap](docs/PLAN.md). La fuente de renovables (Open-Meteo) se agregó solo con YAML. Sigue la fase de nube (AWS). El repo todavía no está publicado en GitHub: la CI y el dashboard se activan con el primer push.
 - La valorización es **indicativa**: precios de referencia internacionales (Brent, Henry Hub), no precios realizados ni regalías.
 - La producción se cargó desde Internet Archive porque el portal de datos de la Secretaría estaba caído; diciembre de 2023 está incompleto.
 - El perfil `aws` existe para probar que nada está atado a lo local; el código de AWS (SigV4, Secrets Manager, Terraform) es de la fase de nube.

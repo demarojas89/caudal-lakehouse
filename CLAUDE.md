@@ -33,7 +33,8 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 7 completa (2026-12-03): dashboard Evidence 40.1.8 en `dashboard/` (producción, valorización, declinación, salud) desde un snapshot Parquet versionado (`scripts/dashboard/snapshot.py`) y workflow de GitHub Pages. Falta el remote de GitHub para desplegar. Node 22.23.5 en `~/.local`. Ver `docs/adr/notas-fase7.md`.
 - Fase 8 completa (2026-12-03): CI en `.github/workflows/ci.yml` (sin infraestructura), README completo, guía `docs/guia-agregar-una-fuente.md` y ADRs 002–008 (`docs/adr/README.md`). `pytest` excluye la integración por defecto. Ver `docs/adr/notas-fase8.md`.
 - Las fases 2 a 8 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
-- Siguiente: Fase 9 (renovables con Open-Meteo, en curso), después la Fase 10 (nube).
+- Fase 9 completa (2026-12-03): fuente Open-Meteo solo con YAML (`git diff` vacío en `ducto/`), silver y gold de clima (`mart_renovables_mensual`) y página *Recurso renovable*. Cadena verificada en Airflow, incluida la EIA. Ver `docs/adr/notas-fase9.md`.
+- Siguiente: Fase 10 (nube). Su código AWS se prueba de verdad recién con una cuenta.
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
@@ -45,7 +46,7 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - El endpoint S3 local es `http://caudal-minio:9000` desde todos lados (WSL y contenedores). No usar `localhost:9000` ni `minio:9000`.
 - En dbt sobre Iceberg usar `materialized='iceberg_table'`, no `table`: la de dbt-duckdb renombra dentro de una transacción y el catálogo REST no lo soporta. Tampoco sirve `--full-refresh`: para reconstruir un incremental se borra la tabla (PyIceberg `drop_table`) y se corre de nuevo.
 - Los modelos que dependen de la EIA llevan `tags: ['eia']`.
-- **Memoria (~8 GB en WSL):** no correr a la vez dbt, Airflow, tests de integración y el build de Evidence (~3,2 GB). `caudal_transform` usa `CAUDAL_DBT_MAX_TASKS=1`.
+- **Memoria (~8 GB en WSL):** no correr a la vez dbt, Airflow, tests de integración y el build de Evidence (~3,2 GB). `caudal_transform` usa `CAUDAL_DBT_MAX_TASKS=1`, y aun así Airflow + una tarea dbt + VS Code colgaron la PC: no dispararlo sin que el usuario esté presente, y bajar Airflow (`astro dev stop`) apenas se termine de usar.
 - El snapshot del dashboard se actualiza a mano y se commitea; el pipeline nunca escribe en git.
 - Airflow no importa `ducto`: lo invoca por CLI desde su venv (`$CAUDAL_VENV`). `orchestration/include/caudal/` es una copia generada por `scripts/orquestacion/preparar.sh`: no se edita a mano.
 - **Nada de hosts, puertos ni rutas locales en el código.** Todo sale de variables de entorno o de perfiles de configuración (`local` / `aws`).
