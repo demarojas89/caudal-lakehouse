@@ -1,0 +1,4 @@
+name: caudal
+type: duckdb
+options:
+  filename: ":memory:"
