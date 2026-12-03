@@ -1,0 +1,19 @@
+# Une los contenedores de Airflow a la red del compose local (infra/local) para resolver
+# caudal-minio, lakekeeper y mock-api. Los valores que cambian respecto de WSL se pisan acá;
+# el resto llega de ../.env (astro dev start --env ../.env).
+x-caudal: &caudal
+  networks: [default, caudal]
+  environment:
+    ICEBERG_CATALOG_URI: http://lakekeeper:8181/catalog
+    MOCK_API_URL: http://mock-api:8000
+
+services:
+  scheduler: *caudal
+  dag-processor: *caudal
+  api-server: *caudal
+  triggerer: *caudal
+
+networks:
+  caudal:
+    external: true
+    name: caudal-local_default

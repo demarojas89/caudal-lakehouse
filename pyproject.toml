@@ -47,6 +47,8 @@ markers = [
 
 [tool.ruff]
 line-length = 100
+# Generados: el test de integridad de Astro y la copia del repo para la imagen.
+extend-exclude = ["orchestration/.astro", "orchestration/include/caudal"]
 target-version = "py312"
 
 [tool.ruff.lint]

@@ -1,0 +1,2 @@
+# Entorno de Airflow (Python del runtime). ducto y dbt viven en su propio venv: ver Dockerfile.
+astronomer-cosmos==1.16.0
