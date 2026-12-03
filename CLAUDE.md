@@ -29,8 +29,10 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 4 completa (2026-12-03): silver (cotizaciones, precios, pozos), gold (dimensiones, `fct_produccion_mensual`, `fct_valorizacion_mensual`, marts de operadora, cuenca y declinación) con contratos, y target `ci` sin infraestructura. Producción real 2018-2023 en el lakehouse (diciembre de 2023 incompleto). En local se corre `--exclude tag:eia+` hasta tener la clave de la EIA. Ver `docs/adr/notas-fase4.md`.
 - Fase 5 completa (2026-12-03): proyecto Astro en `orchestration/` (runtime 3.4-1, Airflow 3.4), un DAG por source generado desde los YAML, `caudal_transform` con Cosmos disparado por Assets de bronze y Assets `gold.*` publicados. `ducto` y dbt corren en un venv propio de la imagen. Ver `docs/adr/notas-fase5.md`.
 - Fase 6 completa (2026-12-03): sinks `rest_api` (lotes, mapeo, reintentos, dead letter en `ducto_meta.dead_letter`) y `file` (Parquet/CSV a `partner-exports`), `kind: sink` en `pipelines/sinks/`, huella para no republicar lo mismo (corrida `skipped`) y un DAG por sink disparado por los Assets `gold.*`. Ver `docs/adr/notas-fase6.md`.
-- Las fases 2 a 6 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
-- Siguiente: plan de la Fase 7 (ver `docs/PLAN.md`).
+- EIA cargada (2026-12-03): Brent y Henry Hub en bronze, `dbt build` completo sin exclusiones y `export_valorizacion_partner` probado. En `.env`, `CAUDAL_DBT_EXCLUDE` quedó vacío.
+- Fase 7 completa (2026-12-03): dashboard Evidence 40.1.8 en `dashboard/` (producción, valorización, declinación, salud) desde un snapshot Parquet versionado (`scripts/dashboard/snapshot.py`) y workflow de GitHub Pages. Falta el remote de GitHub para desplegar. Node 22.23.5 en `~/.local`. Ver `docs/adr/notas-fase7.md`.
+- Las fases 2 a 7 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
+- Siguiente: Fase 8 (CI y documentación, ver `docs/PLAN.md`).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
@@ -42,6 +44,8 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - El endpoint S3 local es `http://caudal-minio:9000` desde todos lados (WSL y contenedores). No usar `localhost:9000` ni `minio:9000`.
 - En dbt sobre Iceberg usar `materialized='iceberg_table'`, no `table`: la de dbt-duckdb renombra dentro de una transacción y el catálogo REST no lo soporta. Tampoco sirve `--full-refresh`: para reconstruir un incremental se borra la tabla (PyIceberg `drop_table`) y se corre de nuevo.
 - Los modelos que dependen de la EIA llevan `tags: ['eia']`.
+- **Memoria (~8 GB en WSL):** no correr a la vez dbt, Airflow, tests de integración y el build de Evidence (~3,2 GB). `caudal_transform` usa `CAUDAL_DBT_MAX_TASKS=1`.
+- El snapshot del dashboard se actualiza a mano y se commitea; el pipeline nunca escribe en git.
 - Airflow no importa `ducto`: lo invoca por CLI desde su venv (`$CAUDAL_VENV`). `orchestration/include/caudal/` es una copia generada por `scripts/orquestacion/preparar.sh`: no se edita a mano.
 - **Nada de hosts, puertos ni rutas locales en el código.** Todo sale de variables de entorno o de perfiles de configuración (`local` / `aws`).
 - Versiones de imágenes y librerías **fijadas**, nunca `latest`.
@@ -77,5 +81,8 @@ cd orchestration && astro dev pytest --env ../.env   # tests de los DAGs (en el 
 
 uv run python -m scripts.dev.consultar "select ..."   # SQL sobre el lakehouse (catálogo `lake`)
 bash scripts/dev/harlequin.sh             # IDE SQL en la terminal sobre el lakehouse
+uv run python -m scripts.dashboard.snapshot   # snapshot agregado de gold para el dashboard (requiere .env)
+cd dashboard && npm ci && npm run sources && npm run dev   # Evidence en local (Node 22)
+cd dashboard && npm run build:strict      # sitio estático en dashboard/build (~3 GB de RAM)
 bash scripts/dev/duckdb_ui.sh             # UI web de DuckDB en http://localhost:4213 (DuckDB 1.5.6: la UI no anda con 2.0.1)
 ```
