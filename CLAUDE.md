@@ -28,8 +28,9 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 3 completa salvo la EIA (2026-12-03): conector `rest_api`, API simulada (`mock_api/`, puerto 8090) y BCRA A 3500 cargado. **La EIA espera `EIA_API_KEY` en `.env`** (ver `docs/adr/notas-fase3.md`).
 - Fase 4 completa (2026-12-03): silver (cotizaciones, precios, pozos), gold (dimensiones, `fct_produccion_mensual`, `fct_valorizacion_mensual`, marts de operadora, cuenca y declinación) con contratos, y target `ci` sin infraestructura. Producción real 2018-2023 en el lakehouse (diciembre de 2023 incompleto). En local se corre `--exclude tag:eia+` hasta tener la clave de la EIA. Ver `docs/adr/notas-fase4.md`.
 - Fase 5 completa (2026-12-03): proyecto Astro en `orchestration/` (runtime 3.4-1, Airflow 3.4), un DAG por source generado desde los YAML, `caudal_transform` con Cosmos disparado por Assets de bronze y Assets `gold.*` publicados. `ducto` y dbt corren en un venv propio de la imagen. Ver `docs/adr/notas-fase5.md`.
-- Las fases 2 a 5 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
-- Siguiente: plan de la Fase 6 (sinks `rest_api` y `file`, disparados por los Assets `gold.*`).
+- Fase 6 completa (2026-12-03): sinks `rest_api` (lotes, mapeo, reintentos, dead letter en `ducto_meta.dead_letter`) y `file` (Parquet/CSV a `partner-exports`), `kind: sink` en `pipelines/sinks/`, huella para no republicar lo mismo (corrida `skipped`) y un DAG por sink disparado por los Assets `gold.*`. Ver `docs/adr/notas-fase6.md`.
+- Las fases 2 a 6 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
+- Siguiente: plan de la Fase 7 (ver `docs/PLAN.md`).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
@@ -63,7 +64,9 @@ uv run ducto validate                     # valida pipelines/
 uv run ducto list
 uv run ducto schema --check               # JSON Schema de los YAML al día
 uv run ducto run source <name> [--from AAAA-MM-DD --to AAAA-MM-DD]
-uv run ducto state show|reset <name>
+uv run ducto state show|reset <name>       # sources y sinks (la huella de la última publicación)
+uv run ducto run sink <name> [--force]    # publica un modelo gold (rest_api o file)
+uv run ducto dead-letter show [<sink>]    # lotes que no se pudieron entregar
 uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a landing-drop
 uv run dbt build --project-dir transform --profiles-dir transform --exclude tag:eia+   # silver + gold en local (requiere .env)
 uv run dbt build --project-dir transform --profiles-dir transform --target ci          # fixtures en DuckDB, sin red (antes: dbt seed --target ci)
