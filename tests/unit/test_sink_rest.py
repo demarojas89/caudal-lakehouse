@@ -163,3 +163,37 @@ def test_sin_lotes_no_llama():
     r = publicar(sink(), [], rec)
     assert rec.requests == []
     assert (r.rows, r.units, r.failed) == (0, 0, [])
+
+
+def test_infinito_y_anidados_se_serializan():
+    t = pa.table(
+        {
+            "r": [math.inf],
+            "s": [-math.inf],
+            "fechas": pa.array([[date(2023, 12, 1)]], pa.list_(pa.date32())),
+            "st": pa.array([{"x": math.nan}], pa.struct([("x", pa.float64())])),
+        }
+    )
+    [fila] = to_json_records(t.to_batches()[0])
+    assert fila == {"r": None, "s": None, "fechas": ["2023-12-01"], "st": {"x": None}}
+    json.dumps(fila, allow_nan=False)
+
+
+def test_lote_que_no_se_puede_serializar_va_a_dead_letter_y_sigue(monkeypatch):
+    # Una falla que no es DuctoError (p. ej. un tipo que JSON no admite) no corta la corrida
+    # ni pierde los lotes que ya iban al dead letter.
+    import ducto.sinks.rest_api as mod
+
+    original = mod.to_json_records
+
+    def roto(batch):
+        if batch.column(0)[0].as_py() == 3:
+            return [{"id": object()}]
+        return original(batch)
+
+    monkeypatch.setattr(mod, "to_json_records", roto)
+    rec = Receptor(lambda n: 503 if n in (1, 2) else 201)
+    r = publicar(sink(), lotes(5), rec)
+    assert [dl.batch for dl in r.failed] == [1, 2]
+    assert "TypeError" in r.failed[1].error
+    assert (r.rows, r.units) == (1, 1)
