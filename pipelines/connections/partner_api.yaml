@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# "Sistema de un partner" que recibe reportes: en local, la API simulada (mock_api/).
+kind: connection
+name: partner_api
+type: rest_api
+base_url: ${env:MOCK_API_URL}
+auth: { type: bearer, token: "${secret:MOCK_API_TOKEN}" }
+retry: { max_attempts: 3, backoff_s: 1 }
