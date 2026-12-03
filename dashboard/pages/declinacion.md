@@ -5,7 +5,7 @@ title: Declinación de pozos
 Curvas tipo: para cada pozo, la producción de cada mes se divide por su pico y se cuenta el tiempo en meses desde el primer mes con producción. La curva es la **mediana** entre los pozos de cada grupo.
 
 <Alert status="warning">
-Solo entran los pozos que empezaron a producir <b>después</b> del primer mes de datos (enero de 2018): los que ya figuran ese mes producían antes y su "inicio" no es real. El mes 0 suele ser un mes parcial. Los pozos que empezaron en 2023 tienen curvas cortas.
+Solo entran los pozos que aparecen por primera vez <b>después</b> del primer mes de datos (enero de 2018): los que ya figuran ese mes son pozos viejos, produzcan o no, y su "inicio" sería falso o una reactivación. El mes 0 suele ser un mes parcial. Los pozos que empezaron en 2023 tienen curvas cortas.
 </Alert>
 
 ```sql cohortes
@@ -19,8 +19,8 @@ order by orden, cohorte
 
 ```sql curvas
 select tipo, mes_desde_inicio,
-    sum(petroleo_relativo * pozos) / sum(pozos) filter (where petroleo_relativo is not null) as petroleo_relativo,
-    sum(gas_relativo * pozos) / sum(pozos) filter (where gas_relativo is not null) as gas_relativo,
+    sum(petroleo_relativo * pozos_petroleo) / nullif(sum(pozos_petroleo), 0) as petroleo_relativo,
+    sum(gas_relativo * pozos_gas) / nullif(sum(pozos_gas), 0) as gas_relativo,
     sum(pozos) as pozos
 from caudal.declinacion_cohortes
 where '${inputs.cohorte.value}' = 'Todas' or cohorte::varchar = '${inputs.cohorte.value}'
@@ -28,7 +28,7 @@ group by all
 order by tipo, mes_desde_inicio
 ```
 
-Con "Todas", cada punto es el promedio de las medianas de cada cohorte, ponderado por cantidad de pozos.
+Con "Todas", cada punto es el promedio de las medianas de cada cohorte, ponderado por la cantidad de pozos con dato (un pozo sin gas no pesa en la curva de gas).
 
 ## Petróleo relativo al pico
 

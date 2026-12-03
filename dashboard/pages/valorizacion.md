@@ -38,11 +38,11 @@ group by anio
 order by anio
 ```
 
-## Valor mensual por tipo de recurso (millones)
+## Valor mensual por tipo de recurso (millones de {inputs.moneda === "ars" ? "ARS" : "USD"})
 
 <AreaChart data={por_tipo} x=mes y=valor_millones series=tipo yFmt="#,##0" />
 
-## Petróleo y gas (millones)
+## Petróleo y gas (millones de {inputs.moneda === "ars" ? "ARS" : "USD"})
 
 <LineChart data={por_producto} x=mes y={['petroleo', 'gas']} yFmt="#,##0" />
 
@@ -72,7 +72,7 @@ select empresa,
     sum(valor_total_usd) / 1e6 as usd_millones,
     sum(valor_total_ars) / 1e6 as ars_millones
 from caudal.valorizacion_operadora
-where year(mes) = (select max(year(mes)) - 1 from caudal.valorizacion_operadora)
+where year(mes) = (select max(anio) from (select year(mes) as anio from caudal.valorizacion_operadora group by 1 having count(distinct mes) = 12 and max(mes) < (select max(mes) from caudal.valorizacion_operadora)))
 group by empresa
 order by usd_millones desc
 limit 10

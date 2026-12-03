@@ -8,3 +8,6 @@ static/data
 .vscode/settings.json
 .env
 .evidence/meta
+
+# Temporales del snapshot si el proceso muere a mitad
+sources/caudal/.snapshot-*

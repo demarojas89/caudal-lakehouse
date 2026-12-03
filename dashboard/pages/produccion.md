@@ -5,7 +5,7 @@ title: Producción
 ```sql cuencas
 select 'Todas' as cuenca, 0 as orden
 union all
-select distinct cuenca, 1 as orden from caudal.produccion_cuenca
+select distinct cuenca, 1 as orden from caudal.produccion_cuenca where cuenca is not null
 order by orden, cuenca
 ```
 
@@ -41,6 +41,7 @@ Convencional, no convencional y Vaca Muerta (no convencional en la formación Va
 ```sql por_cuenca
 select mes, cuenca, sum(petroleo_m3) as petroleo_m3, sum(gas_mil_m3) as gas_mil_m3
 from caudal.produccion_cuenca
+where cuenca is not null
 group by all
 order by mes, cuenca
 ```
@@ -50,10 +51,10 @@ order by mes, cuenca
 ## Operadoras
 
 ```sql anio_operadoras
-select max(year(mes)) - 1 as anio from caudal.produccion_operadora
+select (select max(anio) from (select year(mes) as anio from caudal.produccion_operadora group by 1 having count(distinct mes) = 12 and max(mes) < (select max(mes) from caudal.produccion_operadora))) as anio
 ```
 
-Las diez operadoras con más petróleo en {anio_operadoras[0].anio} (último año completo).
+Las diez operadoras con más petróleo en {anio_operadoras[0].anio}, el último año completo (12 meses, sin contar el año del último mes publicado, que puede estar incompleto).
 
 ```sql top_operadoras
 select empresa,
@@ -61,7 +62,7 @@ select empresa,
     sum(gas_mil_m3) as gas_mil_m3,
     sum(petroleo_m3) / sum(sum(petroleo_m3)) over () as participacion
 from caudal.produccion_operadora
-where year(mes) = (select max(year(mes)) - 1 from caudal.produccion_operadora)
+where year(mes) = (select max(anio) from (select year(mes) as anio from caudal.produccion_operadora group by 1 having count(distinct mes) = 12 and max(mes) < (select max(mes) from caudal.produccion_operadora)))
 group by empresa
 order by petroleo_m3 desc
 limit 10

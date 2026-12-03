@@ -2,7 +2,7 @@
 title: Salud del pipeline
 ---
 
-Corridas registradas por `ducto` en `ducto_meta.runs` (ingesta de sources y publicación de sinks) al momento del snapshot. `skipped` significa que no había nada nuevo: un source sin archivos o datos nuevos, o un sink cuyo contenido no cambió desde la última publicación.
+Corridas registradas por `ducto` en `ducto_meta.runs` (ingesta de sources y publicación de sinks) al momento del snapshot (las **últimas 500**: los números de esta página cubren esa ventana). `skipped` significa que no había nada nuevo: un source sin archivos o datos nuevos, o un sink cuyo contenido no cambió desde la última publicación.
 
 ```sql resumen
 select

@@ -64,7 +64,7 @@ CONSULTAS: dict[str, str] = {
             round(sum(v.valor_total_usd)::double, 0) as valor_total_usd,
             round(sum(v.valor_total_ars)::double, 0) as valor_total_ars
         from lake.gold.fct_valorizacion_mensual v
-        join lake.gold.dim_empresa e using (idempresa)
+        left join lake.gold.dim_empresa e using (idempresa)
         group by all order by v.mes, e.empresa""",
     "precios_mensuales": """
         select mes,
@@ -73,18 +73,21 @@ CONSULTAS: dict[str, str] = {
             round(avg(tipo_cambio_a3500)::double, 2) as tipo_cambio_a3500
         from lake.gold.fct_valorizacion_mensual
         group by mes order by mes""",
-    # Solo pozos que empezaron después del primer mes de datos: los que figuran desde ese mes
-    # ya producían antes de la ventana y su "inicio" es falso (censura por izquierda).
+    # Solo pozos que aparecen por primera vez después del primer mes de datos: los que ya figuran
+    # ese mes (produzcan o no) son pozos viejos, y su "inicio" sería falso o una reactivación
+    # (censura por izquierda). `pozos_*` cuenta los pozos con valor, para ponderar cohortes.
     "declinacion_cohortes": f"""
         select year(d.primer_mes_productivo)::integer as cohorte,
             {_TIPO.format(p="p")} as tipo,
             d.mes_desde_inicio,
             round(median(d.petroleo_relativo_pico)::double, 4) as petroleo_relativo,
             round(median(d.gas_relativo_pico)::double, 4) as gas_relativo,
-            count(*)::bigint as pozos
+            count(*)::bigint as pozos,
+            count(d.petroleo_relativo_pico)::bigint as pozos_petroleo,
+            count(d.gas_relativo_pico)::bigint as pozos_gas
         from lake.gold.mart_declinacion_pozos d
         join lake.gold.dim_pozo p using (idpozo)
-        where d.primer_mes_productivo > (select min(mes) from lake.gold.mart_declinacion_pozos)
+        where p.primer_mes > (select min(mes) from lake.gold.mart_declinacion_pozos)
             and d.mes_desde_inicio between 0 and 59
         group by all order by cohorte, tipo, d.mes_desde_inicio""",
     "corridas": """
@@ -161,7 +164,9 @@ def exportar(
     generado = generado or datetime.now(UTC)
     destino.mkdir(parents=True, exist_ok=True)
     filas: dict[str, int] = {}
-    with tempfile.TemporaryDirectory(dir=destino, prefix=".snapshot-") as tmp:
+    # El temporal va al lado de `destino` (mismo filesystem), no adentro: si el proceso muere,
+    # no queda nada que se pueda commitear junto con el snapshot.
+    with tempfile.TemporaryDirectory(dir=destino.parent, prefix=".snapshot-") as tmp:
         for nombre, sql in CONSULTAS.items():
             tabla = _consultar(con, nombre, sql.replace("{meta}", meta_ns), generado, meta_ns)
             if tabla.num_rows > max_filas:

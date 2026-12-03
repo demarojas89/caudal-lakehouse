@@ -16,9 +16,12 @@ def con():
     c.execute("attach ':memory:' as lake; create schema lake.gold; create schema lake.ducto_meta")
     c.execute(
         "create table lake.gold.dim_pozo as select * from (values "
-        "('P1', 'NEUQUINA', true, true), ('P2', 'NEUQUINA', true, false), "
-        "('P3', 'GOLFO SAN JORGE', false, false), ('P4', 'NEUQUINA', true, true)) "
-        "t(idpozo, cuenca, es_no_convencional, es_vaca_muerta)"
+        "('P1', 'NEUQUINA', true, true, date '2018-01-01'), "
+        "('P2', 'NEUQUINA', true, false, date '2019-03-01'), "
+        "('P3', 'GOLFO SAN JORGE', false, false, date '2018-01-01'), "
+        "('P4', 'NEUQUINA', true, true, date '2019-05-01'), "
+        "('P5', 'GOLFO SAN JORGE', false, false, date '2018-11-01')) "
+        "t(idpozo, cuenca, es_no_convencional, es_vaca_muerta, primer_mes)"
     )
     c.execute(
         "create table lake.gold.dim_empresa as select * from (values "
@@ -52,7 +55,9 @@ def con():
         "tipo_cambio_a3500, valor_petroleo_usd, valor_gas_usd, valor_total_usd, "
         "valor_petroleo_ars, valor_gas_ars, valor_total_ars)"
     )
-    # P1 producía antes de la ventana (inicio = primer mes de datos): censurado.
+    # P1 producía antes de la ventana y P3 figuraba desde el primer mes sin producir (se
+    # reactiva en 2018-06): los dos son pozos viejos, censurados. P5 aparece en 2018-11 y
+    # produce desde 2018-12: pozo nuevo.
     c.execute(
         "create table lake.gold.mart_declinacion_pozos as select * from (values "
         "('P1', date '2018-01-01', date '2018-01-01', 0, 1.0, 1.0), "
@@ -62,7 +67,10 @@ def con():
         "('P4', date '2019-05-01', date '2019-05-01', 0, 0.5, 1.0), "
         "('P4', date '2019-06-01', date '2019-05-01', 1, 1.0, 0.5), "
         "('P3', date '2018-06-01', date '2018-06-01', 0, 1.0, null), "
-        "('P3', date '2018-05-01', date '2018-06-01', null, 0.0, null)) "
+        "('P3', date '2018-05-01', date '2018-06-01', null, 0.0, null), "
+        "('P5', date '2018-11-01', date '2018-12-01', null, 0.0, null), "
+        "('P5', date '2018-12-01', date '2018-12-01', 0, 1.0, null), "
+        "('P5', date '2019-01-01', date '2018-12-01', 1, 0.7, null)) "
         "t(idpozo, mes, primer_mes_productivo, mes_desde_inicio, petroleo_relativo_pico, "
         "gas_relativo_pico)"
     )
@@ -131,6 +139,13 @@ def test_declinacion_excluye_pozos_censurados(con, tmp_path):
     filas = leer(tmp_path, "declinacion_cohortes")
     assert {f["cohorte"] for f in filas} == {2018, 2019}
     assert all(f["pozos"] >= 1 for f in filas)
+    # Convencional 2018 es solo P5 (P3 es una reactivación de un pozo viejo).
+    conv = [f for f in filas if f["tipo"] == "Convencional"]
+    assert [(f["cohorte"], f["mes_desde_inicio"], f["petroleo_relativo"]) for f in conv] == [
+        (2018, 0, 1.0),
+        (2018, 1, 0.7),
+    ]
+    assert conv[0]["pozos_gas"] == 0 and conv[0]["pozos_petroleo"] == 1
     # P1 (Vaca Muerta, inicio en el primer mes de datos) no entra: VM 2019 es solo P4.
     vm = [f for f in filas if f["tipo"] == "Vaca Muerta"]
     assert [(f["cohorte"], f["mes_desde_inicio"], f["petroleo_relativo"]) for f in vm] == [

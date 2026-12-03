@@ -12,10 +12,10 @@ from caudal.snapshot
 
 ```sql totales
 select
-    sum(petroleo_m3) filter (where year(mes) = (select max(year(mes)) from caudal.produccion_cuenca) - 1) as petroleo_m3,
-    sum(gas_mil_m3) filter (where year(mes) = (select max(year(mes)) from caudal.produccion_cuenca) - 1) as gas_mil_m3,
-    (select max(year(mes)) from caudal.produccion_cuenca) - 1 as anio
+    sum(petroleo_m3) as petroleo_m3,
+    sum(gas_mil_m3) as gas_mil_m3
 from caudal.produccion_cuenca
+where year(mes) = (select max(anio) from (select year(mes) as anio from caudal.produccion_cuenca group by 1 having count(distinct mes) = 12 and max(mes) < (select max(mes) from caudal.produccion_cuenca)))
 ```
 
 Producción mensual por pozo de la Secretaría de Energía (Capítulo IV), valorizada en dólares y pesos con precios de referencia internacionales y el tipo de cambio mayorista oficial del BCRA (Comunicación A 3500). Los datos pasan por un lakehouse Iceberg armado con un motor de ingesta propio (`ducto`), dbt y Airflow; este sitio se construye desde un snapshot agregado de la capa gold.

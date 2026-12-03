@@ -29,8 +29,9 @@ def test_paginas_usan_tablas_existentes():
 
 
 def test_dependencias_fijadas():
-    deps = json.loads((DASHBOARD / "package.json").read_text(encoding="utf-8"))["dependencies"]
-    assert deps
+    paquete = json.loads((DASHBOARD / "package.json").read_text(encoding="utf-8"))
+    deps = {**paquete["dependencies"], **paquete.get("overrides", {})}
+    assert paquete["dependencies"]
     assert all(re.fullmatch(r"\d+\.\d+\.\d+", v) for v in deps.values()), deps
     assert (DASHBOARD / "package-lock.json").exists()
 
