@@ -15,9 +15,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from datetime import date
@@ -28,7 +28,9 @@ import yaml
 
 FUENTES = Path(__file__).with_name("fuentes.yaml")
 USER_AGENT = "caudal-lakehouse-script/0.1"
-TIMEOUT = 60
+TIMEOUT = 60  # segundos sin recibir datos (por lectura)
+PLAZO_DESCARGA_S = 20 * 60  # tope total por archivo: archive.org a veces gotea y no corta
+INTENTOS_POR_URL = 2
 _BOM = b"\xef\xbb\xbf"
 
 
@@ -77,6 +79,15 @@ def _get_json(url: str):
         return json.load(resp)
 
 
+def copiar_con_plazo(origen, destino, plazo_s: float, reloj=time.monotonic) -> None:
+    """Copia por bloques; lanza TimeoutError si la copia supera `plazo_s` segundos."""
+    inicio = reloj()
+    while chunk := origen.read(1024 * 1024):
+        destino.write(chunk)
+        if reloj() - inicio > plazo_s:
+            raise TimeoutError(f"la descarga superó el plazo de {plazo_s:.0f} s")
+
+
 def _descargar(url: str, destino: Path) -> bool:
     """Descarga en streaming. Devuelve False si el contenido no parece el CSV esperado."""
     try:
@@ -85,7 +96,7 @@ def _descargar(url: str, destino: Path) -> bool:
             if not parece_csv_de_produccion(inicio):
                 return False
             f.write(inicio)
-            shutil.copyfileobj(resp, f, length=1024 * 1024)
+            copiar_con_plazo(resp, f, PLAZO_DESCARGA_S)
             esperado = resp.headers.get("Content-Length")
         if esperado and destino.stat().st_size != int(esperado):
             print(
@@ -94,7 +105,7 @@ def _descargar(url: str, destino: Path) -> bool:
             )
             return False
         return True
-    except OSError as e:
+    except OSError as e:  # TimeoutError es subclase de OSError
         print(f"    falló {url}: {e}", file=sys.stderr)
         return False
 
@@ -158,7 +169,8 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"    {url}")
                 continue
             archivo = Path(tmp) / f"{anio}.csv"
-            origen = next((u for u in urls if _descargar(u, archivo)), None)
+            intentos = (u for u in urls for _ in range(INTENTOS_POR_URL))
+            origen = next((u for u in intentos if _descargar(u, archivo)), None)
             if origen is None:
                 faltantes.append(anio)
                 print(f"    {anio}: no se consiguió una copia válida", file=sys.stderr)
