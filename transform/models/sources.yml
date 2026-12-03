@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: bronze
-    database: lake
+    database: "{{ 'lake' if target.name != 'ci' else target.database }}"
     schema: "{{ var('bronze_schema', 'bronze') }}"
     description: Datos crudos escritos por ducto (append, columnas de CSV como texto).
     tables:

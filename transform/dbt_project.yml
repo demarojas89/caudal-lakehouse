@@ -4,6 +4,7 @@ config-version: 2
 profile: caudal
 
 model-paths: ["models"]
+seed-paths: ["seeds"]
 macro-paths: ["macros"]
 target-path: "target"
 clean-targets: ["target"]
@@ -12,8 +13,17 @@ clean-targets: ["target"]
 # bronze_schema, silver_schema y bronze_produccion. Los valores por defecto van en cada var(),
 # porque dbt_project.yml se renderiza antes de leer su propio bloque `vars`.
 
+# En el target `ci` todo vive en el archivo DuckDB del target; en los demás, en el catálogo
+# Iceberg adjunto como `lake`.
 models:
   caudal_transform:
     silver:
-      +database: lake
+      +database: "{{ 'lake' if target.name != 'ci' else target.database }}"
       +schema: "{{ var('silver_schema', 'silver') }}"
+
+# Fixtures de bronze para el target `ci` (columnas con los nombres reales de bronze).
+seeds:
+  caudal_transform:
+    ci:
+      +enabled: "{{ target.name == 'ci' }}"
+      +schema: "{{ var('bronze_schema', 'bronze') }}"

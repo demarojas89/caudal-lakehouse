@@ -28,3 +28,8 @@ caudal:
             # Sin delegación: DuckDB usa el secreto S3 de arriba. Lakekeeper ofrece
             # remote signing (el warehouse local no tiene STS) y DuckDB no lo usa.
             access_delegation_mode: none
+    # CI: DuckDB local con los fixtures de seeds/ci, sin MinIO, Lakekeeper ni red.
+    ci:
+      type: duckdb
+      path: "{{ env_var('DBT_CI_DUCKDB', 'target/ci.duckdb') }}"
+      threads: 1
