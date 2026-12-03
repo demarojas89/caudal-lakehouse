@@ -288,6 +288,7 @@ name = "caudal-lakehouse"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "botocore" },
     { name = "dbt-core" },
     { name = "dbt-duckdb" },
     { name = "duckdb" },
@@ -310,6 +311,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "botocore", specifier = "==1.43.117" },
     { name = "dbt-core", specifier = "==1.12.8" },
     { name = "dbt-duckdb", specifier = "==1.11.1" },
     { name = "duckdb", specifier = "==2.0.1" },

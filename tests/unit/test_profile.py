@@ -47,8 +47,24 @@ def test_profile_aws_valida_sin_resolver():
     assert p.storage.endpoint is None
 
 
-def test_load_profile_aws_falla_claro():
-    with pytest.raises(ConfigError, match="fase de nube"):
+AWS_ENV = {
+    "AWS_REGION": "us-east-1",
+    "DUCTO_LANDING_BUCKET": "caudal-landing",
+    "ICEBERG_CATALOG_URI": "https://glue.us-east-1.amazonaws.com/iceberg",
+    "ICEBERG_WAREHOUSE": "123456789012",
+}
+
+
+def test_load_profile_aws_resuelve_sin_llamar_a_aws():
+    # El perfil no tiene ${secret:}: cargarlo no pide nada a Secrets Manager.
+    p = load_profile(REPO, "aws", environ=AWS_ENV)
+    assert p.secrets.provider == "aws_secrets_manager"
+    assert p.catalog.warehouse == "123456789012"
+    assert p.storage.access_key is None
+
+
+def test_load_profile_aws_nombra_la_variable_faltante():
+    with pytest.raises(ConfigError, match="DUCTO_LANDING_BUCKET"):
         load_profile(REPO, "aws", environ={"AWS_REGION": "x"})
 
 

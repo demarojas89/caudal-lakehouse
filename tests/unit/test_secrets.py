@@ -33,9 +33,77 @@ def test_placeholder_mal_formado():
     assert check_placeholders("sin placeholders") == []
 
 
-def test_proveedor_aws_falla_claro():
-    with pytest.raises(ConfigError, match="fase de nube"):
-        get_resolver("aws_secrets_manager")
+AWS_ENV = {"AWS_REGION": "us-east-1", "DUCTO_SECRETS_PREFIX": "caudal/"}
+
+
+def _sm_client():
+    import botocore.session
+
+    # Credenciales falsas: el Stubber intercepta antes de firmar o salir a la red.
+    return botocore.session.get_session().create_client(
+        "secretsmanager",
+        region_name="us-east-1",
+        aws_access_key_id="x",
+        aws_secret_access_key="y",
+    )
+
+
+def test_aws_lee_el_secreto_con_prefijo_y_cachea():
+    from botocore.stub import Stubber
+
+    client = _sm_client()
+    with Stubber(client) as stub:
+        stub.add_response(
+            "get_secret_value",
+            {"Name": "caudal/EIA_API_KEY", "SecretString": "k3y"},
+            {"SecretId": "caudal/EIA_API_KEY"},
+        )
+        r = get_resolver("aws_secrets_manager", AWS_ENV, client=client)
+        assert r.get("EIA_API_KEY") == "k3y"
+        assert r.get("EIA_API_KEY") == "k3y"  # la segunda sale de la caché
+        stub.assert_no_pending_responses()
+
+
+def test_aws_secreto_inexistente_nombra_el_secreto():
+    from botocore.stub import Stubber
+
+    client = _sm_client()
+    with Stubber(client) as stub:
+        stub.add_client_error("get_secret_value", "ResourceNotFoundException", "no existe", 400)
+        r = get_resolver("aws_secrets_manager", AWS_ENV, client=client)
+        with pytest.raises(ConfigError, match="caudal/EIA_API_KEY.*ResourceNotFoundException"):
+            r.get("EIA_API_KEY")
+
+
+def test_aws_secreto_binario_falla_claro():
+    from botocore.stub import Stubber
+
+    client = _sm_client()
+    with Stubber(client) as stub:
+        stub.add_response(
+            "get_secret_value",
+            {"Name": "caudal/X", "SecretBinary": b"\x00"},
+            {"SecretId": "caudal/X"},
+        )
+        r = get_resolver("aws_secrets_manager", AWS_ENV, client=client)
+        with pytest.raises(ConfigError, match="texto"):
+            r.get("X")
+
+
+def test_aws_sin_prefijo_usa_el_nombre_tal_cual():
+    from botocore.stub import Stubber
+
+    client = _sm_client()
+    with Stubber(client) as stub:
+        stub.add_response("get_secret_value", {"SecretString": "v"}, {"SecretId": "X"})
+        r = get_resolver("aws_secrets_manager", {"AWS_REGION": "us-east-1"}, client=client)
+        assert r.get("X") == "v"
+
+
+def test_aws_sin_region_falla_claro():
+    r = get_resolver("aws_secrets_manager", {})
+    with pytest.raises(ConfigError, match="AWS_REGION"):
+        r.get("X")
 
 
 def test_proveedor_desconocido():
