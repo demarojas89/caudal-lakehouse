@@ -196,3 +196,18 @@ def test_dbt_build_ci_clima_renovables(ci_db):
         ("Rawson", "2025-12-31", 31.5),
         ("Rawson", "2026-01-01", None),
     ]
+
+
+def test_dbt_build_ci_mart_renovables(ci_db):
+    run_dbt_ci("seed")
+    run_dbt_ci("build", "--select", "+mart_renovables_mensual")
+    filas = query(
+        ci_db,
+        "select mes::varchar, sitio, tecnologia, radiacion_media_mj_m2, radiacion_total_mj_m2, "
+        "viento_100m_max_kmh, dias_con_dato from gold.mart_renovables_mensual order by sitio, mes",
+    )
+    # Enero de 2026 en Rawson no tiene ningún día con dato: no aparece.
+    assert filas == [
+        ("2025-12-01", "Cauchari", "solar", 35.5, 71.0, 25.0, 2),
+        ("2025-12-01", "Rawson", "eólica", 30.75, 61.5, 60.0, 2),
+    ]

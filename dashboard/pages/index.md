@@ -31,6 +31,7 @@ Snapshot generado el **{snapshot[0].generado}** (UTC). El último mes con datos 
 - [Producción](/produccion): por cuenca y operadora, convencional vs. no convencional y Vaca Muerta.
 - [Valorización](/valorizacion): producción × precios de referencia, en USD y ARS.
 - [Declinación](/declinacion): curvas tipo de los pozos según el tipo de recurso.
+- [Recurso renovable](/renovables): radiación solar y viento en sitios de parques eólicos y solares.
 - [Salud del pipeline](/salud): últimas corridas de ingesta y egreso, y lotes en dead letter.
 
 ## Supuestos

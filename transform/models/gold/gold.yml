@@ -270,3 +270,38 @@ models:
         data_type: double
       - name: gas_relativo_pico
         data_type: double
+
+  - name: mart_renovables_mensual
+    description: >
+      Recurso renovable mensual por sitio (Open-Meteo): radiación de onda corta media diaria y
+      total del mes (MJ/m²), viento a 100 m medio y máximo (km/h) y temperatura media (°C).
+      Solo meses con al menos un día con dato. No es energía generada: no hay datos de
+      capacidad instalada ni curvas de potencia.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [mes, sitio]
+    columns:
+      - name: mes
+        data_type: date
+        data_tests: [not_null]
+      - name: sitio
+        data_type: varchar
+        data_tests: [not_null]
+      - name: provincia
+        data_type: varchar
+      - name: tecnologia
+        data_type: varchar
+      - name: radiacion_media_mj_m2
+        data_type: double
+        data_tests: [no_negativo]
+      - name: radiacion_total_mj_m2
+        data_type: double
+      - name: viento_100m_medio_kmh
+        data_type: double
+        data_tests: [no_negativo]
+      - name: viento_100m_max_kmh
+        data_type: double
+      - name: temperatura_media_c
+        data_type: double
+      - name: dias_con_dato
+        data_type: bigint

@@ -75,6 +75,12 @@ def con():
         "gas_relativo_pico)"
     )
     c.execute(
+        "create table lake.gold.mart_renovables_mensual as select * from (values "
+        "(date '2025-12-01', 'Rawson', 'Chubut', 'eólica', 30.754, 61.5, 31.04, 60.0, 18.5, 2)) "
+        "t(mes, sitio, provincia, tecnologia, radiacion_media_mj_m2, radiacion_total_mj_m2, "
+        "viento_100m_medio_kmh, viento_100m_max_kmh, temperatura_media_c, dias_con_dato)"
+    )
+    c.execute(
         "create table lake.ducto_meta.runs as select * from (values "
         "('r1', 'source', 'bcra', timestamptz '2026-12-03 10:00:00+00', "
         "timestamptz '2026-12-03 10:00:05+00', 'success', 6, 1, null), "
@@ -228,3 +234,10 @@ def test_snapshot_informa_ultimo_mes(con, tmp_path):
     assert s["generado_en"] == GENERADO
     assert s["ultimo_mes_produccion"] == datetime(2023, 12, 1).date()
     assert s["ultimo_mes_valorizacion"] == datetime(2023, 12, 1).date()
+
+
+def test_renovables_mensual(con, tmp_path):
+    exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
+    [fila] = leer(tmp_path, "renovables_mensual")
+    assert (fila["sitio"], fila["tecnologia"], fila["dias_con_dato"]) == ("Rawson", "eólica", 2)
+    assert (fila["radiacion_media_mj_m2"], fila["viento_100m_medio_kmh"]) == (30.75, 31.0)

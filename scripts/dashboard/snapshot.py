@@ -90,6 +90,15 @@ CONSULTAS: dict[str, str] = {
         where p.primer_mes > (select min(mes) from lake.gold.mart_declinacion_pozos)
             and d.mes_desde_inicio between 0 and 59
         group by all order by cohorte, tipo, d.mes_desde_inicio""",
+    "renovables_mensual": """
+        select mes, sitio, provincia, tecnologia,
+            round(radiacion_media_mj_m2::double, 2) as radiacion_media_mj_m2,
+            round(viento_100m_medio_kmh::double, 1) as viento_100m_medio_kmh,
+            round(viento_100m_max_kmh::double, 1) as viento_100m_max_kmh,
+            round(temperatura_media_c::double, 1) as temperatura_media_c,
+            dias_con_dato::bigint as dias_con_dato
+        from lake.gold.mart_renovables_mensual
+        order by mes, sitio""",
     "corridas": """
         select run_id, kind, name, started_at, finished_at, status, rows, units, error
         from lake.{meta}.runs
