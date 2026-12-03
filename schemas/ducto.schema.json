@@ -2,6 +2,73 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ducto: connection | source",
   "$defs": {
+    "AuthApiKey": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "api_key",
+          "title": "Type",
+          "type": "string"
+        },
+        "in": {
+          "enum": [
+            "header",
+            "query"
+          ],
+          "title": "In",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "in",
+        "name",
+        "value"
+      ],
+      "title": "AuthApiKey",
+      "type": "object"
+    },
+    "AuthBearer": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "bearer",
+          "title": "Type",
+          "type": "string"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "token"
+      ],
+      "title": "AuthBearer",
+      "type": "object"
+    },
+    "AuthNone": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "none",
+          "default": "none",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "AuthNone",
+      "type": "object"
+    },
     "CsvOptions": {
       "additionalProperties": false,
       "properties": {
@@ -46,6 +113,50 @@
         }
       },
       "title": "CsvOptions",
+      "type": "object"
+    },
+    "CursorPagination": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "cursor",
+          "title": "Type",
+          "type": "string"
+        },
+        "cursor_param": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor Param"
+        },
+        "cursor_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor Path"
+        },
+        "link_header": {
+          "default": false,
+          "title": "Link Header",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "CursorPagination",
       "type": "object"
     },
     "FileSource": {
@@ -141,6 +252,389 @@
       "title": "FileSource",
       "type": "object"
     },
+    "Incremental": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "initial": {
+          "format": "date",
+          "title": "Initial",
+          "type": "string"
+        },
+        "lookback": {
+          "default": "0d",
+          "pattern": "^\\d+d$",
+          "title": "Lookback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "initial"
+      ],
+      "title": "Incremental",
+      "type": "object"
+    },
+    "NoPagination": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "none",
+          "default": "none",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "NoPagination",
+      "type": "object"
+    },
+    "OffsetPagination": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "offset",
+          "title": "Type",
+          "type": "string"
+        },
+        "offset_param": {
+          "title": "Offset Param",
+          "type": "string"
+        },
+        "limit_param": {
+          "title": "Limit Param",
+          "type": "string"
+        },
+        "page_size": {
+          "exclusiveMinimum": 0,
+          "title": "Page Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "offset_param",
+        "limit_param",
+        "page_size"
+      ],
+      "title": "OffsetPagination",
+      "type": "object"
+    },
+    "PagePagination": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "page",
+          "title": "Type",
+          "type": "string"
+        },
+        "page_param": {
+          "title": "Page Param",
+          "type": "string"
+        },
+        "page_size_param": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Size Param"
+        },
+        "page_size": {
+          "exclusiveMinimum": 0,
+          "title": "Page Size",
+          "type": "integer"
+        },
+        "start_page": {
+          "default": 1,
+          "title": "Start Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "page_param",
+        "page_size"
+      ],
+      "title": "PagePagination",
+      "type": "object"
+    },
+    "RateLimit": {
+      "additionalProperties": false,
+      "properties": {
+        "requests_per_second": {
+          "exclusiveMinimum": 0,
+          "title": "Requests Per Second",
+          "type": "number"
+        }
+      },
+      "required": [
+        "requests_per_second"
+      ],
+      "title": "RateLimit",
+      "type": "object"
+    },
+    "RestConnection": {
+      "additionalProperties": false,
+      "description": "API REST: URL base, autenticación (secretos como ${secret:...}), reintentos y límites.",
+      "properties": {
+        "kind": {
+          "const": "connection",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "rest_api",
+          "title": "Type",
+          "type": "string"
+        },
+        "base_url": {
+          "title": "Base Url",
+          "type": "string"
+        },
+        "auth": {
+          "default": {
+            "type": "none"
+          },
+          "discriminator": {
+            "mapping": {
+              "api_key": "#/$defs/AuthApiKey",
+              "bearer": "#/$defs/AuthBearer",
+              "none": "#/$defs/AuthNone"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AuthNone"
+            },
+            {
+              "$ref": "#/$defs/AuthApiKey"
+            },
+            {
+              "$ref": "#/$defs/AuthBearer"
+            }
+          ],
+          "title": "Auth"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Headers",
+          "type": "object"
+        },
+        "retry": {
+          "$ref": "#/$defs/RetryConfig",
+          "default": {
+            "max_attempts": 5,
+            "backoff_s": 1.0,
+            "max_backoff_s": 60.0
+          }
+        },
+        "rate_limit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "timeout_s": {
+          "default": 60.0,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "type",
+        "base_url"
+      ],
+      "title": "RestConnection",
+      "type": "object"
+    },
+    "RestRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "RestRequest",
+      "type": "object"
+    },
+    "RestSource": {
+      "additionalProperties": false,
+      "description": "Registros de una API REST (GET), paginados, con carga incremental opcional.",
+      "properties": {
+        "kind": {
+          "const": "source",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "rest_api",
+          "title": "Type",
+          "type": "string"
+        },
+        "connection": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Connection",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/RestRequest"
+        },
+        "pagination": {
+          "default": {
+            "type": "none"
+          },
+          "discriminator": {
+            "mapping": {
+              "cursor": "#/$defs/CursorPagination",
+              "none": "#/$defs/NoPagination",
+              "offset": "#/$defs/OffsetPagination",
+              "page": "#/$defs/PagePagination"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NoPagination"
+            },
+            {
+              "$ref": "#/$defs/OffsetPagination"
+            },
+            {
+              "$ref": "#/$defs/PagePagination"
+            },
+            {
+              "$ref": "#/$defs/CursorPagination"
+            }
+          ],
+          "title": "Pagination"
+        },
+        "records_path": {
+          "title": "Records Path",
+          "type": "string"
+        },
+        "incremental": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Incremental"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "primary_key": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Primary Key",
+          "type": "array"
+        },
+        "schema_contract": {
+          "default": "evolve",
+          "enum": [
+            "evolve",
+            "freeze",
+            "discard_new_columns"
+          ],
+          "title": "Schema Contract",
+          "type": "string"
+        },
+        "schedule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Schedule"
+        },
+        "target": {
+          "$ref": "#/$defs/Target"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "type",
+        "connection",
+        "request",
+        "records_path",
+        "target"
+      ],
+      "title": "RestSource",
+      "type": "object"
+    },
+    "RetryConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "max_attempts": {
+          "default": 5,
+          "minimum": 1,
+          "title": "Max Attempts",
+          "type": "integer"
+        },
+        "backoff_s": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Backoff S",
+          "type": "number"
+        },
+        "max_backoff_s": {
+          "default": 60.0,
+          "minimum": 0,
+          "title": "Max Backoff S",
+          "type": "number"
+        }
+      },
+      "title": "RetryConfig",
+      "type": "object"
+    },
     "S3Connection": {
       "additionalProperties": false,
       "description": "Bucket (y prefijo opcional) en S3/MinIO. Las credenciales salen del perfil.",
@@ -200,7 +694,13 @@
       "$ref": "#/$defs/S3Connection"
     },
     {
+      "$ref": "#/$defs/RestConnection"
+    },
+    {
       "$ref": "#/$defs/FileSource"
+    },
+    {
+      "$ref": "#/$defs/RestSource"
     }
   ]
 }

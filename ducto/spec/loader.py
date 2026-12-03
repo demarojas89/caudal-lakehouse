@@ -102,6 +102,8 @@ def load_project(project_dir: Path) -> Project:
             problems.append(f"{rel}: connection: no existe la conexión {source.connection!r}")
         elif source.type == "file" and conn.type != "s3":
             problems.append(f"{rel}: connection: un source file necesita una conexión s3")
+        elif source.type == "rest_api" and conn.type != "rest_api":
+            problems.append(f"{rel}: connection: un source rest_api necesita una conexión rest_api")
 
     if problems:
         raise SpecError(problems)
