@@ -4,17 +4,14 @@ Uso (desde la raíz del repo, con las variables de .env):
     set -a && . ./.env && set +a
     uv run python -m scripts.dev.consultar "select * from lake.silver.cotizaciones_diarias limit 5"
     uv run python -m scripts.dev.consultar          # sin argumentos: modo interactivo
-    uv run python -m scripts.dev.consultar --ui     # UI web de DuckDB en http://localhost:4213
 
-La UI corre en este proceso (las consultas se ejecutan en WSL, con estas credenciales); los
-archivos de la interfaz los baja de ui.duckdb.org la primera vez.
+Para un IDE SQL interactivo en la terminal: bash scripts/dev/harlequin.sh
 """
 
 from __future__ import annotations
 
 import os
 import sys
-import time
 
 import duckdb
 
@@ -44,14 +41,6 @@ def conectar() -> duckdb.DuckDBPyConnection:
 
 def main() -> None:
     con = conectar()
-    if sys.argv[1:] == ["--ui"]:
-        [(mensaje,)] = con.sql("call start_ui_server()").fetchall()
-        print(f"{mensaje} El catálogo está adjunto como `lake`. Ctrl-C para terminar.", flush=True)
-        try:
-            while True:
-                time.sleep(3600)
-        except KeyboardInterrupt:
-            return
     if len(sys.argv) > 1:
         con.sql(" ".join(sys.argv[1:])).show(max_rows=50)
         return

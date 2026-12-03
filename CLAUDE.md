@@ -71,4 +71,7 @@ uv run dbt build --project-dir transform --profiles-dir transform --target ci   
 bash scripts/dev/levantar.sh              # todo: compose + bootstrap + preparar + Airflow (Astro)
 bash scripts/orquestacion/preparar.sh     # recopia pipelines/profiles/transform/ducto a orchestration/include/caudal
 cd orchestration && astro dev pytest --env ../.env   # tests de los DAGs (en el contenedor)
+
+uv run python -m scripts.dev.consultar "select ..."   # SQL sobre el lakehouse (catálogo `lake`)
+bash scripts/dev/harlequin.sh             # IDE SQL en la terminal sobre el lakehouse
 ```
