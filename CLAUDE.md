@@ -74,4 +74,5 @@ cd orchestration && astro dev pytest --env ../.env   # tests de los DAGs (en el 
 
 uv run python -m scripts.dev.consultar "select ..."   # SQL sobre el lakehouse (catálogo `lake`)
 bash scripts/dev/harlequin.sh             # IDE SQL en la terminal sobre el lakehouse
+bash scripts/dev/duckdb_ui.sh             # UI web de DuckDB en http://localhost:4213 (DuckDB 1.5.6: la UI no anda con 2.0.1)
 ```
