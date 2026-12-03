@@ -106,3 +106,25 @@ def test_dbt_build_ci_gold_produccion(ci_db):
         "select count(*) from gold.fct_produccion_mensual "
         "where idpozo = 145615 and gas_mil_m3 is null",
     ) == [(2,)]
+
+
+def test_dbt_build_ci_valorizacion(ci_db):
+    run_dbt_ci("seed")
+    run_dbt_ci("build", "--select", "+fct_valorizacion_mensual")
+    cols = (
+        "precio_brent_usd_bbl, precio_hh_usd_mmbtu, tipo_cambio_a3500, valor_petroleo_usd, "
+        "valor_gas_usd, valor_total_usd, valor_petroleo_ars, valor_gas_ars, valor_total_ars"
+    )
+    sql = f"select {cols} from gold.fct_valorizacion_mensual where idpozo = 145604 and mes = "
+    [ene] = query(ci_db, sql + "'2021-01-01'")
+    # Enero 2021: Brent (51+55)/2 = 53; HH (2,5+2,7)/2 = 2,6; A 3500 (84,7+87,3)/2 = 86.
+    pet = 1250.0 * 6.2898 * 53.0
+    gas = 850.25 * 36.6214 * 2.6
+    assert ene == pytest.approx(
+        (53.0, 2.6, 86.0, pet, gas, pet + gas, pet * 86, gas * 86, (pet + gas) * 86)
+    )
+    # Febrero 2021 no tiene Henry Hub: gas y total quedan NULL, no 0.
+    [feb] = query(ci_db, sql + "'2021-02-01'")
+    assert feb[1] is None and feb[4] is None and feb[5] is None
+    assert feb[3] == pytest.approx(1100.0 * 6.2898 * 64.0)
+    assert query(ci_db, "select count(*) from gold.fct_valorizacion_mensual") == [(7,)]

@@ -137,3 +137,50 @@ models:
         data_tests:
           - no_negativo:
               config: {severity: warn}
+
+  - name: fct_valorizacion_mensual
+    description: >
+      Valorización **indicativa** de la producción mensual por pozo. Supuestos: precios de
+      referencia internacionales (Brent spot, RBRTE, para el petróleo; Henry Hub spot, RNGWHHD,
+      para el gas), promedio simple de los días con dato en el mes; gas convertido con
+      var mmbtu_por_mil_m3 (36,6214 MMBtu por cada 1.000 m³ por defecto); pesos con el promedio
+      mensual del tipo de cambio mayorista Com. A 3500. No son precios realizados: no incluye
+      regalías, retenciones, descuentos por calidad ni precios regulados del mercado interno.
+      Sin precio o sin tipo de cambio en el mes, el valor queda NULL; el total es NULL si falta
+      el valor del petróleo o el del gas.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [idpozo, mes]
+    columns:
+      - name: idpozo
+        data_type: bigint
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_pozo')
+                field: idpozo
+      - name: mes
+        data_type: date
+        data_tests: [not_null]
+      - name: idempresa
+        data_type: varchar
+      - name: precio_brent_usd_bbl
+        data_type: double
+      - name: precio_hh_usd_mmbtu
+        data_type: double
+      - name: tipo_cambio_a3500
+        data_type: double
+        description: Pesos por dólar, promedio mensual.
+      - name: valor_petroleo_usd
+        data_type: double
+      - name: valor_gas_usd
+        data_type: double
+      - name: valor_total_usd
+        data_type: double
+      - name: valor_petroleo_ars
+        data_type: double
+      - name: valor_gas_ars
+        data_type: double
+      - name: valor_total_ars
+        data_type: double
