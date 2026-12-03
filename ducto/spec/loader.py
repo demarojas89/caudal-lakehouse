@@ -11,14 +11,24 @@ from pydantic import ValidationError
 
 from ducto.errors import SpecError
 from ducto.secrets import check_placeholders
-from ducto.spec.models import CONNECTION_TYPES, SOURCE_TYPES, Connection, Source
+from ducto.spec.models import (
+    CONNECTION_TYPES,
+    SINK_TYPES,
+    SOURCE_TYPES,
+    Connection,
+    Sink,
+    Source,
+)
 
 PIPELINES_DIR = "pipelines"
 # carpeta → (kind esperado, tipos disponibles)
 _FOLDERS = {
     "connections": ("connection", CONNECTION_TYPES),
     "sources": ("source", SOURCE_TYPES),
+    "sinks": ("sink", SINK_TYPES),
 }
+# tipo de recurso → tipo de conexión que necesita
+_CONNECTION_FOR = {"file": "s3", "rest_api": "rest_api"}
 
 
 @dataclass
@@ -26,6 +36,7 @@ class Project:
     root: Path
     connections: dict[str, Connection] = field(default_factory=dict)
     sources: dict[str, Source] = field(default_factory=dict)
+    sinks: dict[str, Sink] = field(default_factory=dict)
 
 
 def _strings(value: Any):
@@ -90,20 +101,26 @@ def load_project(project_dir: Path) -> Project:
                 )
                 continue
             seen[kind, resource.name] = rel
-            target = project.connections if kind == "connection" else project.sources
+            target = {
+                "connection": project.connections,
+                "source": project.sources,
+                "sink": project.sinks,
+            }[kind]
             target[resource.name] = resource
 
-    for name, source in project.sources.items():
-        if source.connection in invalid_names:
-            continue
-        conn = project.connections.get(source.connection)
-        rel = seen["source", name]
-        if conn is None:
-            problems.append(f"{rel}: connection: no existe la conexión {source.connection!r}")
-        elif source.type == "file" and conn.type != "s3":
-            problems.append(f"{rel}: connection: un source file necesita una conexión s3")
-        elif source.type == "rest_api" and conn.type != "rest_api":
-            problems.append(f"{rel}: connection: un source rest_api necesita una conexión rest_api")
+    for kind, resources in (("source", project.sources), ("sink", project.sinks)):
+        for name, res in resources.items():
+            if res.connection in invalid_names:
+                continue
+            conn = project.connections.get(res.connection)
+            rel = seen[kind, name]
+            needed = _CONNECTION_FOR[res.type]
+            if conn is None:
+                problems.append(f"{rel}: connection: no existe la conexión {res.connection!r}")
+            elif conn.type != needed:
+                problems.append(
+                    f"{rel}: connection: un {kind} {res.type} necesita una conexión {needed}"
+                )
 
     if problems:
         raise SpecError(problems)

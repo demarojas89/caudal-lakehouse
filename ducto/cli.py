@@ -53,15 +53,20 @@ def main(
 def validate(project_dir: Path = ProjectDir) -> None:
     """Valida todos los YAML de pipelines/."""
     project = _guard(lambda: load_project(project_dir))
-    typer.echo(f"OK: {len(project.connections)} conexiones, {len(project.sources)} sources")
+    typer.echo(
+        f"OK: {len(project.connections)} conexiones, {len(project.sources)} sources, "
+        f"{len(project.sinks)} sinks"
+    )
 
 
 @app.command("list")
 def list_(project_dir: Path = ProjectDir) -> None:
-    """Lista los sources declarados."""
+    """Lista los sources y sinks declarados."""
     project = _guard(lambda: load_project(project_dir))
     for name, src in sorted(project.sources.items()):
         typer.echo(f"{name}  {src.type}  {src.target.table}")
+    for name, sink in sorted(project.sinks.items()):
+        typer.echo(f"{name}  sink:{sink.type}  {sink.model}")
 
 
 @app.command()
