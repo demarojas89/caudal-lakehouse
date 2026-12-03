@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, date, datetime
 
 from pyiceberg.catalog import Catalog
@@ -19,6 +20,7 @@ from ducto.io.gold import GoldReader, connect_lake
 from ducto.io.storage import ObjectStore
 from ducto.sinks import SinkContext, get_sink
 from ducto.spec import Project
+from ducto.spec.models import Sink
 from ducto.state.dead_letter import DeadLetter
 from ducto.state.runs import RunLog, RunRecord, new_run_id
 from ducto.state.store import StateStore
@@ -122,6 +124,14 @@ def state_key(project: Project, name: str) -> str:
     raise SpecError([f"no existe el source o sink {name!r}; disponibles: {available}"])
 
 
+def sink_fingerprint(data_fingerprint: str, spec: Sink, project: Project) -> str:
+    """Huella de una publicación: los datos y la configuración del sink y de su conexión.
+    Cambiar el mapeo, el destino o el formato no cuenta como "sin cambios"."""
+    conn = project.connections[spec.connection]
+    config = spec.model_dump_json() + conn.model_dump_json()
+    return f"{data_fingerprint}:{hashlib.sha256(config.encode()).hexdigest()[:16]}"
+
+
 def run_sink(
     project: Project,
     profile: Profile,
@@ -159,7 +169,8 @@ def run_sink(
         con = connect_lake(profile)
         reader = GoldReader(con)
         sel = reader.select(spec.model, spec.filter, getattr(spec, "fields", None))
-        if not force and states.get(key).get("fingerprint") == sel.fingerprint:
+        fingerprint = sink_fingerprint(sel.fingerprint, spec, project)
+        if not force and states.get(key).get("fingerprint") == fingerprint:
             status = "skipped"
         else:
             size = getattr(spec, "batch_size", FILE_BATCH_ROWS)
@@ -172,7 +183,7 @@ def run_sink(
             else:
                 states.save(
                     key,
-                    {"fingerprint": sel.fingerprint, "period": sel.period, "rows": sel.rows},
+                    {"fingerprint": fingerprint, "period": sel.period, "rows": sel.rows},
                     run_id,
                 )
     except Exception as e:  # noqa: BLE001 — se registra la corrida como fallida

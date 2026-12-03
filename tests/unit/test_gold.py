@@ -63,6 +63,23 @@ def test_huella_cambia_si_cambia_un_valor(con):
     assert r.select("gold.mart", FilterAll()).fingerprint != antes
 
 
+def test_huella_ignora_el_ruido_de_coma_flotante(con):
+    # dbt reconstruye gold con sum() de dobles en otro orden: cambian los últimos bits
+    # (98.32 → 98.32000000000001) y no debe contar como dato nuevo.
+    con.execute(
+        "create table lake.gold.dobles as select * from (values "
+        "('A', 98.32::double, 1.5::float), ('B', 6543742.796412602::double, 2.5::float)) "
+        "t(empresa, gas, agua)"
+    )
+    r = GoldReader(con)
+    antes = r.select("gold.dobles", FilterAll()).fingerprint
+    con.execute("update lake.gold.dobles set gas = 98.32000000000001 where empresa = 'A'")
+    con.execute("update lake.gold.dobles set gas = 6543742.7964126 where empresa = 'B'")
+    assert r.select("gold.dobles", FilterAll()).fingerprint == antes
+    con.execute("update lake.gold.dobles set gas = 98.33 where empresa = 'A'")
+    assert r.select("gold.dobles", FilterAll()).fingerprint != antes
+
+
 def test_huella_depende_del_filtro(con):
     r = GoldReader(con)
     todo = r.select("gold.mart", FilterAll()).fingerprint

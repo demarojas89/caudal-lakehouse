@@ -108,9 +108,23 @@ class GoldReader:
             sql += f" where {col} = (select max({col}) from {table})"
 
         rows, digest = self._con.execute(
-            f"select count(*), coalesce(sum(hash(t)::hugeint), 0) from ({sql}) t"
+            f"select count(*), coalesce(sum(hash(t)::hugeint), 0) "
+            f"from (select {self._normalized(sql)} from ({sql}) s) t"
         ).fetchone()
         return Selection(sql=sql, rows=rows, fingerprint=f"{rows}:{digest}", period=period)
+
+    def _normalized(self, sql: str) -> str:
+        """Columnas para la huella: FLOAT/DOUBLE a 12 cifras significativas. dbt reconstruye
+        gold con sum() de dobles en un orden que cambia entre corridas, y los últimos bits
+        (98.32 → 98.32000000000001) no son datos nuevos."""
+        cur = self._con.execute(f"select * from ({sql}) s limit 0")
+        cols = []
+        for name, type_, *_ in cur.description:
+            col = _ident(name)
+            if str(type_) in ("DOUBLE", "FLOAT"):
+                col = f"printf('%.12g', {col}) as {col}"
+            cols.append(col)
+        return ", ".join(cols)
 
     def batches(self, sel: Selection, size: int) -> Iterator[pa.RecordBatch]:
         """Lotes de exactamente `size` filas (el último, el resto)."""

@@ -56,6 +56,17 @@ def test_sin_cambios_no_republica(sink_project, catalog, test_ns):
     assert estado["period"] == "2023-12-01" and estado["rows"] == 2
 
 
+def test_cambio_en_la_config_del_sink_republica(sink_project):
+    # La huella cubre lo que se publica y cómo: renombrar un campo destino no es "sin cambios".
+    root, reporte, _ = sink_project
+    assert correr(root, "reporte_test").status == "success"
+    yaml = root / "pipelines" / "sinks" / "reporte_test.yaml"
+    yaml.write_text(yaml.read_text().replace("periodo: mes", "period: mes"))
+    r = correr(root, "reporte_test")
+    assert (r.status, r.rows) == ("success", 2), r.error
+    assert "period" in recibido(reporte)["registros"][-1]
+
+
 def test_cambio_en_gold_republica(sink_project, catalog, test_ns):
     from datetime import date
 
