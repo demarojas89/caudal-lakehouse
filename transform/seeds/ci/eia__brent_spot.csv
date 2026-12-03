@@ -1,0 +1,6 @@
+period,series,value,units,_source,_batch_id,_request,_ingested_at
+2021-01-04,RBRTE,51.00,$/BBL,eia_brent_spot,r1,/petroleum/pri/spt/data/,2026-01-10 09:00:00+00
+2021-01-29,RBRTE,55.00,$/BBL,eia_brent_spot,r1,/petroleum/pri/spt/data/,2026-01-10 09:00:00+00
+2021-02-26,RBRTE,64.00,$/BBL,eia_brent_spot,r1,/petroleum/pri/spt/data/,2026-01-10 09:00:00+00
+2022-01-03,RBRTE,78.00,$/BBL,eia_brent_spot,r1,/petroleum/pri/spt/data/,2026-01-10 09:00:00+00
+2022-01-31,RBRTE,90.00,$/BBL,eia_brent_spot,r1,/petroleum/pri/spt/data/,2026-01-10 09:00:00+00

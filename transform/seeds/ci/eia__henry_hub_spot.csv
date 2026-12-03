@@ -1,0 +1,6 @@
+period,series,value,units,_source,_batch_id,_request,_ingested_at
+2021-01-04,RNGWHHD,2.50,$/MMBTU,eia_henry_hub_spot,r1,/natural-gas/pri/fut/data/,2026-01-10 09:00:00+00
+2021-01-29,RNGWHHD,2.70,$/MMBTU,eia_henry_hub_spot,r1,/natural-gas/pri/fut/data/,2026-01-10 09:00:00+00
+2022-01-03,RNGWHHD,3.80,$/MMBTU,eia_henry_hub_spot,r1,/natural-gas/pri/fut/data/,2026-01-10 09:00:00+00
+2022-01-31,RNGWHHD,,$/MMBTU,eia_henry_hub_spot,r1,/natural-gas/pri/fut/data/,2026-01-10 09:00:00+00
+2022-01-31,RNGWHHD,4.20,$/MMBTU,eia_henry_hub_spot,r2,/natural-gas/pri/fut/data/,2026-01-11 09:00:00+00

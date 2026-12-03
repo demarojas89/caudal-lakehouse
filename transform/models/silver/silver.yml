@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: cotizaciones_diarias
+    description: Tipo de cambio mayorista ($ por US$, Com. A 3500), una fila por fecha hábil.
+    columns:
+      - name: fecha
+        data_tests: [unique, not_null]
+      - name: tipo_cambio_a3500
+        data_tests: [not_null, positivo]
+
+  - name: precios_commodities_diarios
+    description: >
+      Precios de referencia diarios de la EIA. RBRTE = Brent spot (US$/bbl);
+      RNGWHHD = Henry Hub spot (US$/MMBtu). Valores no numéricos quedan NULL.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [fecha, serie]
+    columns:
+      - name: fecha
+        data_tests: [not_null]
+      - name: serie
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [RBRTE, RNGWHHD]
+
+  - name: pozos
+    description: Un pozo por fila, con los atributos del último mes informado.
+    columns:
+      - name: idpozo
+        data_tests: [unique, not_null]

@@ -1,0 +1,7 @@
+fecha,valor,_source,_batch_id,_request,_ingested_at
+2021-01-04,84.70,bcra_tipo_cambio_a3500,r1,/estadisticas/v4.0/monetarias/5?desde=2021-01-01,2026-01-10 09:00:00+00
+2021-01-29,87.30,bcra_tipo_cambio_a3500,r1,/estadisticas/v4.0/monetarias/5?desde=2021-01-01,2026-01-10 09:00:00+00
+2021-02-26,89.90,bcra_tipo_cambio_a3500,r1,/estadisticas/v4.0/monetarias/5?desde=2021-01-01,2026-01-10 09:00:00+00
+2022-01-03,103.00,bcra_tipo_cambio_a3500,r1,/estadisticas/v4.0/monetarias/5?desde=2021-01-01,2026-01-10 09:00:00+00
+2022-01-31,105.00,bcra_tipo_cambio_a3500,r1,/estadisticas/v4.0/monetarias/5?desde=2021-01-01,2026-01-10 09:00:00+00
+2022-01-31,105.00,bcra_tipo_cambio_a3500,r2,/estadisticas/v4.0/monetarias/5?desde=2022-01-24,2026-01-11 09:00:00+00

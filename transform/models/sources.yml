@@ -11,3 +11,9 @@ sources:
         description: >
           Producción por pozo (Capítulo IV, Secretaría de Energía), un CSV por año. Un año
           republicado se agrega entero otra vez; silver se queda con la última versión.
+      - name: bcra__tipo_cambio_a3500
+        description: Tipo de cambio mayorista Com. A 3500 (BCRA, Principales Variables v4.0, variable 5).
+      - name: eia__brent_spot
+        description: Precio spot diario del Brent (EIA, serie RBRTE), US$/bbl.
+      - name: eia__henry_hub_spot
+        description: Precio spot diario del gas en Henry Hub (EIA, serie RNGWHHD), US$/MMBtu.
