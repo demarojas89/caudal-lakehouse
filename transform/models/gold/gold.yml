@@ -1,0 +1,139 @@
+version: 2
+
+models:
+  - name: dim_fecha
+    description: Calendario mensual (primer día de cada mes) del período con producción.
+    columns:
+      - name: mes
+        data_type: date
+        data_tests: [unique, not_null]
+      - name: anio
+        data_type: integer
+      - name: mes_num
+        data_type: integer
+      - name: trimestre
+        data_type: integer
+
+  - name: dim_empresa
+    description: Operadoras, con el último nombre informado.
+    columns:
+      - name: idempresa
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: empresa
+        data_type: varchar
+
+  - name: dim_yacimiento
+    description: Áreas/yacimientos con su cuenca y provincia.
+    columns:
+      - name: idareayacimiento
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: areayacimiento
+        data_type: varchar
+      - name: cuenca
+        data_type: varchar
+      - name: provincia
+        data_type: varchar
+
+  - name: dim_pozo
+    description: >
+      Un pozo por fila, con los atributos del último mes informado. La operadora de cada mes
+      está en fct_produccion_mensual.
+    columns:
+      - name: idpozo
+        data_type: bigint
+        data_tests: [unique, not_null]
+      - name: sigla
+        data_type: varchar
+      - name: idempresa
+        data_type: varchar
+        description: Operadora del último mes informado.
+      - name: empresa
+        data_type: varchar
+      - name: idareayacimiento
+        data_type: varchar
+      - name: areayacimiento
+        data_type: varchar
+      - name: cuenca
+        data_type: varchar
+      - name: provincia
+        data_type: varchar
+      - name: tipo_de_recurso
+        data_type: varchar
+      - name: sub_tipo_recurso
+        data_type: varchar
+      - name: formacion
+        data_type: varchar
+      - name: tipopozo
+        data_type: varchar
+      - name: profundidad
+        data_type: double
+      - name: es_no_convencional
+        data_type: boolean
+        data_tests: [not_null]
+      - name: es_vaca_muerta
+        data_type: boolean
+        data_tests: [not_null]
+      - name: primer_mes
+        data_type: date
+      - name: ultimo_mes
+        data_type: date
+
+  - name: fct_produccion_mensual
+    description: >
+      Producción mensual por pozo. Petróleo en m³ y bbl (× 6,2898); gas en miles de m³ y
+      MMBtu (× var mmbtu_por_mil_m3, 36,6214 por defecto); agua en m³. NULL = no informado.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          columns: [idpozo, mes]
+    columns:
+      - name: idpozo
+        data_type: bigint
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_pozo')
+                field: idpozo
+      - name: mes
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_fecha')
+                field: mes
+      - name: idempresa
+        data_type: varchar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_empresa')
+                field: idempresa
+      - name: idareayacimiento
+        data_type: varchar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_yacimiento')
+                field: idareayacimiento
+      - name: petroleo_m3
+        data_type: double
+        data_tests:
+          - no_negativo:
+              config: {severity: warn}
+      - name: petroleo_bbl
+        data_type: double
+      - name: gas_mil_m3
+        data_type: double
+        data_tests:
+          - no_negativo:
+              config: {severity: warn}
+      - name: gas_mmbtu
+        data_type: double
+      - name: agua_m3
+        data_type: double
+        data_tests:
+          - no_negativo:
+              config: {severity: warn}

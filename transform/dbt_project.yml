@@ -9,6 +9,11 @@ macro-paths: ["macros"]
 target-path: "target"
 clean-targets: ["target"]
 
+# Un test entra en una selección solo si todos sus padres se construyen en ella: así
+# `--select silver` no arrastra tests que cruzan a gold (p. ej. relationships, singulares).
+flags:
+  indirect_selection: buildable
+
 # Los namespaces se pueden cambiar con --vars (los tests de integración usan los suyos):
 # bronze_schema, silver_schema y bronze_produccion. Los valores por defecto van en cada var(),
 # porque dbt_project.yml se renderiza antes de leer su propio bloque `vars`.
@@ -20,6 +25,12 @@ models:
     silver:
       +database: "{{ 'lake' if target.name != 'ci' else target.database }}"
       +schema: "{{ var('silver_schema', 'silver') }}"
+    gold:
+      +database: "{{ 'lake' if target.name != 'ci' else target.database }}"
+      +schema: "{{ var('gold_schema', 'gold') }}"
+      +materialized: iceberg_table
+      +contract:
+        enforced: true
 
 # Fixtures de bronze para el target `ci` (columnas con los nombres reales de bronze).
 seeds:

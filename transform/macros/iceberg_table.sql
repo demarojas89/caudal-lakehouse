@@ -11,6 +11,9 @@
   3. Si existe con las mismas columnas: DELETE + INSERT en una sola transacción
      (un snapshot nuevo, atómico; el historial queda para time travel).
   4. Si las columnas cambiaron: DROP y CREATE en commits separados (no atómico).
+
+  Con `contract.enforced`, antes de construir nada se verifica que el SQL devuelva las
+  columnas y los tipos declarados en el YAML.
 #}
 {% materialization iceberg_table, adapter='duckdb' %}
 
@@ -21,6 +24,11 @@
 
   {{ run_hooks(pre_hooks, inside_transaction=False) }}
   {{ run_hooks(pre_hooks, inside_transaction=True) }}
+
+  {#- Contrato: mismas columnas y tipos que declara el YAML (antes de tocar la tabla). -#}
+  {% if config.get('contract').enforced %}
+    {{ get_assert_columns_equivalent(sql) }}
+  {% endif %}
 
   {% call statement('build_tmp') -%}
     create or replace temp table {{ tmp_identifier }} as (

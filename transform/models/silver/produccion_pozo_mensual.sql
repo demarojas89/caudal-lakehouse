@@ -8,6 +8,7 @@
     materialized='incremental',
     incremental_strategy='merge',
     unique_key=['idpozo', 'anio', 'mes'],
+    on_schema_change='append_new_columns',
 ) }}
 
 with nuevos as (
@@ -33,6 +34,8 @@ select
     cast(mes as integer) as mes,
     cast(idempresa as varchar) as idempresa,
     cast(empresa as varchar) as empresa,
+    cast(sigla as varchar) as sigla,
+    cast(idareayacimiento as varchar) as idareayacimiento,
     cast(areayacimiento as varchar) as areayacimiento,
     cast(cuenca as varchar) as cuenca,
     cast(provincia as varchar) as provincia,

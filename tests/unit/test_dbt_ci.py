@@ -20,7 +20,13 @@ def run_dbt_ci(*args: str):
     result = dbtRunner().invoke(
         [*args, "--project-dir", str(TRANSFORM), "--profiles-dir", str(TRANSFORM), "--target", "ci"]
     )
-    assert result.success, f"dbt {' '.join(args)} falló: {result.exception or result.result}"
+    if not result.success:
+        failed = [
+            f"{r.node.name}: {r.message}"
+            for r in getattr(result.result, "results", [])
+            if str(r.status) not in ("success", "pass", "warn", "skipped")
+        ]
+        raise AssertionError(f"dbt {' '.join(args)} falló: {result.exception or failed}")
     return result
 
 
@@ -64,3 +70,39 @@ def test_dbt_build_ci_silver_completo(ci_db):
     assert [p[0] for p in pozos] == [145604, 145615, 200001]
     assert pozos[2][1] == "TECPETROL S.A."  # atributos del último mes informado
     assert str(pozos[0][2]) == "2021-01-01" and str(pozos[0][3]) == "2022-01-01"
+
+
+def test_dbt_build_ci_gold_produccion(ci_db):
+    run_dbt_ci("seed")
+    run_dbt_ci("build", "--select", "+gold")
+    assert query(ci_db, "select count(*) from gold.dim_fecha") == [(13,)]  # 2021-01 .. 2022-01
+    assert query(ci_db, "select count(*) from gold.dim_empresa") == [(4,)]
+    assert query(ci_db, "select count(*) from gold.dim_yacimiento") == [(3,)]
+    pozos = query(
+        ci_db, "select idpozo, es_no_convencional, es_vaca_muerta from gold.dim_pozo order by 1"
+    )
+    assert pozos == [(145604, True, True), (145615, False, False), (200001, False, False)]
+
+    assert query(ci_db, "select count(*) from gold.fct_produccion_mensual") == [(7,)]
+    [fila] = query(
+        ci_db,
+        "select idempresa, idareayacimiento, petroleo_m3, petroleo_bbl, gas_mil_m3, gas_mmbtu, "
+        "agua_m3 from gold.fct_produccion_mensual where idpozo = 145604 and mes = '2021-01-01'",
+    )
+    assert fila[:3] == ("YPF", "LCA", 1250.0)
+    assert fila[3] == pytest.approx(1250.0 * 6.2898)
+    assert fila[4] == 850.25
+    assert fila[5] == pytest.approx(850.25 * 36.6214)
+    assert fila[6] == 40.0
+    # Un pozo que cambió de operadora: cada mes queda con la suya.
+    operadoras = query(
+        ci_db,
+        "select mes, idempresa from gold.fct_produccion_mensual where idpozo = 200001 order by 1",
+    )
+    assert [o[1] for o in operadoras] == ["PAE", "TAU"]
+    # Gas no informado queda NULL, no 0.
+    assert query(
+        ci_db,
+        "select count(*) from gold.fct_produccion_mensual "
+        "where idpozo = 145615 and gas_mil_m3 is null",
+    ) == [(2,)]
