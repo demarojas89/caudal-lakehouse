@@ -19,3 +19,6 @@ airflow.db
 
 # Copia del repo que genera scripts/orquestacion/preparar.sh
 include/caudal/
+
+# Lock local de Astro CLI
+.astro/config.yaml.lock

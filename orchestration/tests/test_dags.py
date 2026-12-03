@@ -1,0 +1,81 @@
+"""Integridad de los DAGs. Corre dentro del contenedor: `astro dev pytest --env ../.env`."""
+
+from pathlib import Path
+
+import pytest
+
+DAGS = Path(__file__).resolve().parents[1] / "dags"
+SOURCES = {
+    "ducto__source__bcra_tipo_cambio_a3500": "bronze.bcra__tipo_cambio_a3500",
+    "ducto__source__eia_brent_spot": "bronze.eia__brent_spot",
+    "ducto__source__eia_henry_hub_spot": "bronze.eia__henry_hub_spot",
+    "ducto__source__energia_produccion_pozos": "bronze.energia__produccion_pozos",
+}
+
+
+@pytest.fixture(scope="session")
+def dagbag():
+    try:
+        from airflow.dag_processing.dagbag import DagBag
+    except ImportError:  # ubicación anterior
+        from airflow.models import DagBag
+    return DagBag(dag_folder=str(DAGS), include_examples=False)
+
+
+def _outlet_names(task) -> list[str]:
+    return sorted(o.name for o in task.outlets)
+
+
+def test_sin_errores_de_import(dagbag):
+    assert dagbag.import_errors == {}
+
+
+def test_un_dag_por_source(dagbag):
+    ids = {d for d in dagbag.dag_ids if d.startswith("ducto__source__")}
+    assert ids == set(SOURCES)
+
+
+def test_dags_de_source_no_se_pisan(dagbag):
+    for dag_id in SOURCES:
+        dag = dagbag.dags[dag_id]
+        assert dag.max_active_runs == 1, dag_id
+        assert dag.catchup is False, dag_id
+
+
+def test_ingest_publica_el_asset_bronze(dagbag):
+    for dag_id, asset in SOURCES.items():
+        assert _outlet_names(dagbag.dags[dag_id].get_task("ingest")) == [asset]
+
+
+def test_schedule_del_yaml(dagbag):
+    dag = dagbag.dags["ducto__source__energia_produccion_pozos"]
+    assert dag.timetable.expression == "0 6 * * *"
+
+
+def _asset_names(cond) -> set[str]:
+    """Nombres de los Assets de una condición (Asset, AssetAny o AssetAll anidados)."""
+    if hasattr(cond, "objects"):
+        return set().union(*(_asset_names(o) for o in cond.objects))
+    return {cond.name}
+
+
+def test_transform_se_dispara_por_bronze(dagbag):
+    dag = dagbag.dags["caudal_transform"]
+    assert _asset_names(dag.timetable.asset_condition) == set(SOURCES.values())
+    assert dag.max_active_runs == 1
+
+
+def test_transform_publica_gold(dagbag):
+    outlets = _outlet_names(dagbag.dags["caudal_transform"].get_task("publicar_gold"))
+    assert "gold.fct_produccion_mensual" in outlets
+    assert "gold.mart_produccion_operadora" in outlets
+
+
+def test_transform_respeta_la_exclusion_de_la_eia(dagbag):
+    import os
+
+    if "tag:eia+" not in os.environ.get("CAUDAL_DBT_EXCLUDE", ""):
+        pytest.skip("CAUDAL_DBT_EXCLUDE no excluye la EIA en este entorno")
+    dag = dagbag.dags["caudal_transform"]
+    assert "gold.fct_valorizacion_mensual" not in _outlet_names(dag.get_task("publicar_gold"))
+    assert not [t for t in dag.task_ids if "fct_valorizacion_mensual" in t]
