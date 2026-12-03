@@ -23,5 +23,10 @@ def run_dbt(*args: str, vars: dict[str, str]) -> dbtRunnerResult:
         ]
     )
     if not result.success:
-        raise AssertionError(f"dbt {' '.join(args)} falló: {result.exception or result.result}")
+        failed = [
+            f"{r.node.name}: {r.message}"
+            for r in getattr(result.result, "results", [])
+            if str(r.status) not in ("success", "pass", "warn", "skipped")
+        ]
+        raise AssertionError(f"dbt {' '.join(args)} falló: {result.exception or failed}")
     return result
