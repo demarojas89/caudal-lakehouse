@@ -24,7 +24,11 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 1, Task 5 completa: silver incremental con `merge` (plan A confirmado) y medición con 2021 real (961k filas, segundos, <1,6 GB).
 - Proyecto renombrado (2026-12-02): **caudal-lakehouse** (antes `data-mini-framework`), motor y CLI **`ducto`** (antes `dmf`), proyecto dbt en `transform/` (`caudal_transform`), namespace `ducto_meta`, endpoint `caudal-minio`. La PoC (`poc/dbt_poc`) conserva su nombre.
 - Fase 1, Task 6 completa: **ADR-001 aceptado, plan A** (`docs/adr/0001-escritura-iceberg.md`). Fases 0 y 1 cerradas.
-- Siguiente: escribir el plan detallado de la Fase 2 (núcleo `ducto` + conector `file`) con `superpowers:writing-plans`, según las consecuencias del ADR-001.
+- Fase 2 completa (2026-12-03): núcleo `ducto` (perfiles, spec, CLI, landing, bronze, `ducto_meta`), conector `file`, `transform/` con `silver.produccion_pozo_mensual` y producción real cargada desde Internet Archive (el portal estaba caído). Decisiones y mediciones en `docs/adr/notas-fase2.md`.
+- Fase 3 completa salvo la EIA (2026-12-03): conector `rest_api`, API simulada (`mock_api/`, puerto 8090) y BCRA A 3500 cargado. **La EIA espera `EIA_API_KEY` en `.env`** (ver `docs/adr/notas-fase3.md`).
+- Fase 4 completa (2026-12-03): silver (cotizaciones, precios, pozos), gold (dimensiones, `fct_produccion_mensual`, `fct_valorizacion_mensual`, marts de operadora, cuenca y declinación) con contratos, y target `ci` sin infraestructura. Producción real 2018-2023 en el lakehouse (diciembre de 2023 incompleto). En local se corre `--exclude tag:eia+` hasta tener la clave de la EIA. Ver `docs/adr/notas-fase4.md`.
+- Las fases 2 a 4 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
+- Siguiente: plan de la Fase 5 (orquestación con Astro).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
@@ -34,11 +38,14 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - **Puertos 8080 y 5432 reservados para Astro CLI.** El compose local usa MinIO `9000`/`9001` y Lakekeeper `8181`. El Postgres de Lakekeeper no se publica.
 - **Cero secretos en el repo.** Credenciales en `.env` (ignorado por git). En los YAML, los secretos se referencian como `${secret:NOMBRE}`.
 - El endpoint S3 local es `http://caudal-minio:9000` desde todos lados (WSL y contenedores). No usar `localhost:9000` ni `minio:9000`.
-- En dbt sobre Iceberg usar `materialized='iceberg_table'`, no `table`: la de dbt-duckdb renombra dentro de una transacción y el catálogo REST no lo soporta.
+- En dbt sobre Iceberg usar `materialized='iceberg_table'`, no `table`: la de dbt-duckdb renombra dentro de una transacción y el catálogo REST no lo soporta. Tampoco sirve `--full-refresh`: para reconstruir un incremental se borra la tabla (PyIceberg `drop_table`) y se corre de nuevo.
+- Los modelos que dependen de la EIA llevan `tags: ['eia']`.
 - **Nada de hosts, puertos ni rutas locales en el código.** Todo sale de variables de entorno o de perfiles de configuración (`local` / `aws`).
 - Versiones de imágenes y librerías **fijadas**, nunca `latest`.
 - TDD: el test primero, y commits chicos por tarea, como indica el plan.
 - No agrandar el alcance de los conectores más allá de la sección 6.3 del diseño.
+- Bronze guarda el crudo como texto (CSV y REST); el tipado se hace en silver.
+- Un tipo nuevo de conexión/source se registra en `CONNECTION_TYPES`/`SOURCE_TYPES` (`ducto/spec/models.py`) y con `@register("<tipo>")` en `ducto/connectors/`.
 
 ## Comandos
 
@@ -47,8 +54,15 @@ uv sync                                   # instalar dependencias
 uv run pytest -v                          # tests unitarios
 uv run pytest -m integration -v           # integración (requiere el compose local arriba)
 uv run ruff check .                       # lint
-docker compose -f infra/local/docker-compose.yml --env-file .env up -d   # MinIO + Lakekeeper
+docker compose -f infra/local/docker-compose.yml --env-file .env up -d --build   # MinIO + Lakekeeper + API simulada
 bash infra/local/bootstrap.sh             # buckets, warehouse "lake" y namespaces (idempotente)
-```
 
-(Los archivos de infra y de Python se crean en la Task 2. Si algún comando todavía no aplica, seguí el plan.)
+uv run ducto validate                     # valida pipelines/
+uv run ducto list
+uv run ducto schema --check               # JSON Schema de los YAML al día
+uv run ducto run source <name> [--from AAAA-MM-DD --to AAAA-MM-DD]
+uv run ducto state show|reset <name>
+uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a landing-drop
+uv run dbt build --project-dir transform --profiles-dir transform --exclude tag:eia+   # silver + gold en local (requiere .env)
+uv run dbt build --project-dir transform --profiles-dir transform --target ci          # fixtures en DuckDB, sin red (antes: dbt seed --target ci)
+```

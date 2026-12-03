@@ -42,6 +42,17 @@ Todas aceptan `--project-dir` (por defecto el directorio actual) y las que tocan
 
 `datos.energia.gob.ar` seguía caído el 2026-12-02. `scripts/energia/descargar_produccion.py` prueba primero el portal (API CKAN) y después las capturas de Internet Archive, de la más nueva a la más vieja, hasta encontrar una con el encabezado esperado y el tamaño completo. Las URL viven en `scripts/energia/fuentes.yaml`.
 
+| Año | Captura de Internet Archive | Tamaño | Estado |
+|---|---|---|---|
+| 2018-2020 | (carga del 2026-12-02) | ~300 MB c/u | completos |
+| 2021 | 2024-01-10 | 304 MB | completo |
+| 2022 | 2024-01-10 | 306 MB | completo |
+| 2023 | 2024-01-12 | 281 MB | **diciembre incompleto**: 5.894 pozos contra ~81.000 de los otros meses (la captura es de días después del cierre del año y faltan las declaraciones tardías) |
+| 2024 | 2024-01-10 | — | descartado: solo el encabezado (el año recién empezaba). Las capturas de 2025 dan 404 |
+| 2025, 2026 | — | — | sin copia válida (404 o sin capturas) |
+
+A partir de esto el script también descarta un CSV que trae solo el encabezado. Cuando el portal vuelva, `descargar_produccion --desde 2023` completa diciembre de 2023 y suma 2024 en adelante; el ETag distinto hace que `ducto` vuelva a cargar el año y silver se queda con la última versión.
+
 Internet Archive entrega a velocidad muy variable (de ~600 KB/s a ~80 KB/s) y a veces deja de mandar datos sin cortar la conexión: la primera descarga de 2021 quedó colgada más de 2 horas. El script ahora corta una descarga **estancada** (menos de 1 MB en 5 minutos) o que supera las 2 horas, prueba cada URL dos veces y pasa a la captura siguiente.
 
 ## Carga real (2026-12-03)
@@ -54,8 +65,9 @@ WSL2 con 8 GB y 16 vCPU; MinIO y Lakekeeper locales. Cada comando medido con `/u
 | `dbt run` (silver, primera vez: `CREATE TABLE AS`) | 2.830.845 filas | 5,6 s | 3,5 GB |
 | `ducto run source` otra vez, sin archivos nuevos | 0 archivos, 0 filas | ~2 s | — |
 | `dbt run` incremental sin novedades | silver igual | 3,2 s | 0,25 GB |
+| `ducto run source energia_produccion_pozos` (2021-2023, archivos nuevos) | 3 archivos, 2.832.240 filas | 12,4 s | 0,9 GB |
 
-Control: filas por año iguales en bronze y silver (2018: 932.835; 2019: 944.492; 2020: 953.518) y `count(*) = count(distinct idpozo, anio, mes)` en silver. Los tres años tienen las mismas 38 columnas (bronze: 42 con las de metadata).
+Control: filas por año iguales en bronze y silver (2018: 932.835; 2019: 944.492; 2020: 953.518; 2021: 961.451; 2022: 972.170; 2023: 898.619; total 5.663.085) y `count(*) = count(distinct idpozo, anio, mes)` en silver. Los seis años tienen las mismas 38 columnas (bronze: 42 con las de metadata) y ninguna columna queda vacía en un año entero. El silver de los seis años se midió en la Fase 4 (`notas-fase4.md`).
 
 **Para la Fase 4:** silver usa 3,5 GB de RSS en la primera carga de tres años (DuckDB castea 19 columnas sobre 2,8 M filas y ordena para el `qualify`). Con Airflow arriba en la misma WSL de 8 GB puede quedar justo: conviene fijar `memory_limit` de DuckDB en el perfil de dbt o cargar silver por año.
 
