@@ -10,3 +10,4 @@ catalog:
   uri: ${env:ICEBERG_CATALOG_URI}
   warehouse: ${env:ICEBERG_WAREHOUSE}
   auth: sigv4
+  signing_name: glue   # Glue Data Catalog; `s3tables` para S3 Tables (warehouse = ARN del table bucket)

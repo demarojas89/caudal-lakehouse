@@ -43,6 +43,8 @@ class CatalogConfig(_Model):
     warehouse: str
     meta_namespace: str = "ducto_meta"
     auth: Literal["none", "sigv4"] = "none"
+    # Servicio con el que se firma (SigV4): Glue Data Catalog o S3 Tables.
+    signing_name: Literal["glue", "s3tables"] = "glue"
 
 
 class SecretsConfig(_Model):
