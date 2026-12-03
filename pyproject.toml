@@ -40,7 +40,7 @@ package = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "orchestration"]
 markers = [
     "integration: requiere la infra local (compose) arriba",
 ]

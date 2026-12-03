@@ -36,3 +36,20 @@ def test_ducto_no_tiene_hosts_puertos_buckets_ni_rutas():
         for p in find_hardcoding(f.read_text(encoding="utf-8"), str(f))
     ]
     assert problemas == []
+
+
+ORCHESTRATION = DUCTO.parent / "orchestration"
+
+
+def test_orchestration_no_tiene_hosts_puertos_buckets_ni_rutas():
+    archivos = [
+        f
+        for f in ORCHESTRATION.rglob("*.py")
+        if "tests" not in f.relative_to(ORCHESTRATION).parts
+        and "caudal" not in f.relative_to(ORCHESTRATION).parts[:2]  # copia generada del repo
+    ]
+    assert archivos, "no se encontró código de orquestación"
+    problemas = [
+        p for f in archivos for p in find_hardcoding(f.read_text(encoding="utf-8"), str(f))
+    ]
+    assert problemas == []
