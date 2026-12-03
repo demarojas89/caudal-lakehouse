@@ -134,6 +134,9 @@ def run_source_cmd(
     profile: str | None = ProfileOpt,
     from_: str | None = typer.Option(None, "--from", help="Backfill: desde (AAAA-MM-DD)."),
     to: str | None = typer.Option(None, "--to", help="Backfill: hasta (AAAA-MM-DD)."),
+    json_out: bool = typer.Option(
+        False, "--json", help="Imprime el resultado como una línea JSON (para orquestadores)."
+    ),
 ) -> None:
     """Corre un source: landing → bronze → estado."""
     from ducto.engine import run_source
@@ -142,6 +145,23 @@ def run_source_cmd(
     end = _guard(lambda: _parse_date(to, "--to"))
     project, prof = _guard(lambda: _load(project_dir, profile))
     record = _guard(lambda: run_source(project, prof, name, from_=start, to=end))
+    if json_out:
+        typer.echo(
+            json.dumps(
+                {
+                    "name": record.name,
+                    "run_id": record.run_id,
+                    "status": record.status,
+                    "rows": record.rows,
+                    "units": record.units,
+                    "error": record.error,
+                },
+                ensure_ascii=False,
+            )
+        )
+        if record.status == "failed":
+            raise typer.Exit(1)
+        return
     kind = project.sources[name].type
     units = f"{record.units} archivos, " if kind == "file" else ""
     summary = f"{name}: {units}{record.rows} filas (run {record.run_id})"
