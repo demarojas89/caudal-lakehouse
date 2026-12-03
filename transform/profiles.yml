@@ -31,6 +31,31 @@ caudal:
             # Sin delegación: DuckDB usa el secreto S3 de arriba. Lakekeeper ofrece
             # remote signing (el warehouse local no tiene STS) y DuckDB no lo usa.
             access_delegation_mode: none
+    # AWS (fase de nube): S3 y el catálogo (Glue o S3 Tables) con la credential chain del
+    # worker, sin endpoint ni claves. Sin verificar contra una cuenta real (ver notas de la fase 10).
+    aws:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      settings:
+        memory_limit: "{{ env_var('DBT_DUCKDB_MEMORY_LIMIT', '3GB') }}"
+      extensions:
+        - httpfs
+        - iceberg
+        - aws
+      secrets:
+        - type: s3
+          name: caudal_s3
+          provider: credential_chain
+          region: "{{ env_var('AWS_REGION') }}"
+      attach:
+        # Glue: el id de la cuenta; S3 Tables: el ARN del table bucket.
+        - path: "{{ env_var('ICEBERG_WAREHOUSE') }}"
+          alias: lake
+          type: iceberg
+          options:
+            endpoint_type: "{{ env_var('ICEBERG_ENDPOINT_TYPE', 'glue') }}"
+            secret: caudal_s3
     # CI: DuckDB local con los fixtures de seeds/ci, sin MinIO, Lakekeeper ni red.
     ci:
       type: duckdb
