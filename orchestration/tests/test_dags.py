@@ -15,6 +15,10 @@ SOURCES = {
 
 @pytest.fixture(scope="session")
 def dagbag():
+    # Cosmos guarda la caché de `dbt ls` en Variables: hace falta la base de metadata.
+    from airflow.utils.db import initdb
+
+    initdb()
     try:
         from airflow.dag_processing.dagbag import DagBag
     except ImportError:  # ubicación anterior
