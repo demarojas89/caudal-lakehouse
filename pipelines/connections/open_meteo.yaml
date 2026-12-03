@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# API de archivo de Open-Meteo (reanálisis), sin clave, uso no comercial: https://open-meteo.com
+kind: connection
+name: open_meteo
+type: rest_api
+base_url: https://archive-api.open-meteo.com
+headers: { Accept: application/json }
+retry: { max_attempts: 3, backoff_s: 2 }
+rate_limit: { requests_per_second: 1 }

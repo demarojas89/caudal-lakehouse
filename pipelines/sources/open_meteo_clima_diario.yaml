@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/ducto.schema.json
+# Clima diario para renovables en sitios de parques eólicos y solares de Argentina (Fase 9:
+# una fuente nueva solo con YAML). Un pedido con varias coordenadas devuelve una lista con un
+# objeto por sitio; las series diarias vienen como arreglos en `daily` (bronze las guarda como
+# texto JSON y silver las desarma). Orden de los sitios: Rawson (Chubut, eólico), Bahía Blanca
+# (Buenos Aires, eólico), Cauchari (Jujuy, solar), Ullum (San Juan, solar); las coordenadas
+# tienen que coincidir con transform/models/silver/sitios_renovables.sql.
+# La respuesta no trae un campo escalar de fecha para el incremental: cada corrida pide la
+# ventana completa (≈380 KB) y silver se queda con la última carga de cada sitio.
+kind: source
+name: open_meteo_clima_diario
+type: rest_api
+connection: open_meteo
+request:
+  path: /v1/archive
+  params:
+    latitude: "-43.30,-38.72,-23.10,-31.43"
+    longitude: "-65.10,-62.27,-66.65,-68.67"
+    start_date: "2018-01-01"
+    end_date: "{{ run.date }}"
+    daily: shortwave_radiation_sum,wind_speed_100m_mean,wind_speed_100m_max,temperature_2m_mean
+    timezone: America/Argentina/Buenos_Aires
+records_path: "$[*]"
+schedule: "0 6 * * 1"
+target: { table: bronze.open_meteo__clima_diario }
