@@ -69,7 +69,7 @@ def test_copiar_con_plazo_corta_una_descarga_que_no_termina():
 
     reloj = _Reloj()
     with pytest.raises(TimeoutError, match="60"):
-        copiar_con_plazo(_Lento(reloj), io.BytesIO(), plazo_s=60, reloj=reloj)
+        copiar_con_plazo(_Lento(reloj), io.BytesIO(), plazo_s=60, reloj=reloj, ventana_s=10**9)
 
 
 def test_copiar_con_plazo_copia_todo_si_alcanza():
@@ -80,3 +80,44 @@ def test_copiar_con_plazo_copia_todo_si_alcanza():
     destino = io.BytesIO()
     copiar_con_plazo(io.BytesIO(b"abc" * 1000), destino, plazo_s=60, reloj=_Reloj())
     assert destino.getvalue() == b"abc" * 1000
+
+
+class _Goteo:
+    """Entrega `n` bytes por lectura y cada lectura tarda `seg` segundos en el reloj falso."""
+
+    def __init__(self, reloj, n, seg, total):
+        self.reloj, self.n, self.seg, self.restante = reloj, n, seg, total
+
+    def read(self, _):
+        if self.restante <= 0:
+            return b""
+        self.reloj.t += self.seg
+        self.restante -= self.n
+        return b"x" * self.n
+
+
+def test_copiar_con_plazo_corta_si_se_estanca():
+    import io
+
+    import pytest
+
+    from scripts.energia.descargar_produccion import copiar_con_plazo
+
+    reloj = _Reloj()
+    # 10 KB cada 60 s: en una ventana de 300 s llegan 50 KB, menos que el mínimo de 1 MB.
+    lento = _Goteo(reloj, 10_000, 60, 10**9)
+    with pytest.raises(TimeoutError, match="estancada"):
+        copiar_con_plazo(lento, io.BytesIO(), plazo_s=10**9, reloj=reloj)
+
+
+def test_copiar_con_plazo_tolera_descargas_lentas_pero_constantes():
+    import io
+
+    from scripts.energia.descargar_produccion import copiar_con_plazo
+
+    reloj = _Reloj()
+    # 80 KB/s sostenidos durante 1 h: lento pero avanza.
+    constante = _Goteo(reloj, 80_000, 1, 80_000 * 3600)
+    destino = io.BytesIO()
+    copiar_con_plazo(constante, destino, plazo_s=2 * 3600, reloj=reloj)
+    assert len(destino.getvalue()) == 80_000 * 3600

@@ -29,7 +29,11 @@ import yaml
 FUENTES = Path(__file__).with_name("fuentes.yaml")
 USER_AGENT = "caudal-lakehouse-script/0.1"
 TIMEOUT = 60  # segundos sin recibir datos (por lectura)
-PLAZO_DESCARGA_S = 20 * 60  # tope total por archivo: archive.org a veces gotea y no corta
+# archive.org a veces entrega a ~80 KB/s (lento pero sirve) y a veces deja de mandar datos sin
+# cortar la conexión. Se corta si en una ventana de 5 min llega menos de 1 MB, o a las 2 h.
+PLAZO_DESCARGA_S = 2 * 3600
+VENTANA_S = 5 * 60
+MINIMO_POR_VENTANA = 1_000_000
 INTENTOS_POR_URL = 2
 _BOM = b"\xef\xbb\xbf"
 
@@ -79,13 +83,30 @@ def _get_json(url: str):
         return json.load(resp)
 
 
-def copiar_con_plazo(origen, destino, plazo_s: float, reloj=time.monotonic) -> None:
-    """Copia por bloques; lanza TimeoutError si la copia supera `plazo_s` segundos."""
-    inicio = reloj()
+def copiar_con_plazo(
+    origen,
+    destino,
+    plazo_s: float,
+    reloj=time.monotonic,
+    ventana_s: float = VENTANA_S,
+    minimo: int = MINIMO_POR_VENTANA,
+) -> None:
+    """Copia por bloques. Lanza TimeoutError si supera `plazo_s` en total o si en una ventana
+    de `ventana_s` segundos llegan menos de `minimo` bytes (descarga estancada)."""
+    inicio = ventana_inicio = reloj()
+    copiados = ventana_bytes = 0
     while chunk := origen.read(1024 * 1024):
         destino.write(chunk)
-        if reloj() - inicio > plazo_s:
+        copiados += len(chunk)
+        ahora = reloj()
+        if ahora - inicio > plazo_s:
             raise TimeoutError(f"la descarga superó el plazo de {plazo_s:.0f} s")
+        if ahora - ventana_inicio >= ventana_s:
+            if copiados - ventana_bytes < minimo:
+                raise TimeoutError(
+                    f"descarga estancada: {copiados - ventana_bytes} bytes en {ventana_s:.0f} s"
+                )
+            ventana_inicio, ventana_bytes = ahora, copiados
 
 
 def _descargar(url: str, destino: Path) -> bool:
