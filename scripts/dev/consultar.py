@@ -46,7 +46,7 @@ def main() -> None:
     con = conectar()
     if sys.argv[1:] == ["--ui"]:
         [(mensaje,)] = con.sql("call start_ui_server()").fetchall()
-        print(f"{mensaje} El catálogo está adjunto como `lake`. Ctrl-C para terminar.")
+        print(f"{mensaje} El catálogo está adjunto como `lake`. Ctrl-C para terminar.", flush=True)
         try:
             while True:
                 time.sleep(3600)
