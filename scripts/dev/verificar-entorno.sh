@@ -101,10 +101,12 @@ else
   fi
 fi
 
-# Puertos: libres o publicados por un contenedor (el compose del proyecto o Astro)
+# Puertos: libres o publicados por un contenedor del proyecto. El compose se llama caudal-local y
+# Astro caudal-lakehouse_<hash>: los dos empiezan con "caudal". Otro contenedor (el Postgres de otro
+# proyecto, por ejemplo) impediría levantar el nuestro.
 publicados=""
 if hay docker; then
-  publicados="$(docker ps --format '{{.Names}} {{.Ports}}' 2> /dev/null)"
+  publicados="$(docker ps --format '{{.Names}} {{.Ports}}' 2> /dev/null | grep '^caudal')"
 fi
 # Docker informa "0.0.0.0:9000->9000/tcp" o, si son seguidos, "0.0.0.0:9000-9001->9000-9001/tcp".
 publicado() {
@@ -123,7 +125,7 @@ for puerto in $PUERTOS; do
     if publicado "$puerto"; then
       ok "puerto $puerto"
     else
-      aviso "puerto $puerto" "lo usa otro proceso fuera de Docker; el proyecto lo necesita"
+      aviso "puerto $puerto" "lo usa otro proceso o un contenedor ajeno al proyecto; hay que liberarlo"
     fi
   else
     ok "puerto $puerto"

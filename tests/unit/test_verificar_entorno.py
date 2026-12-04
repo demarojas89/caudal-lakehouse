@@ -178,3 +178,15 @@ def test_verificar_puerto_en_un_rango_publicado_no_avisa(tmp_path):
         servidor.listen()
         proc, lineas = _correr(tmp_path, STUB_PS=f"caudal-x 0.0.0.0:{rango}->{rango}/tcp\\n")
     assert not _linea(lineas, "AVISO", f"puerto {puerto}"), lineas
+
+
+def test_verificar_puerto_de_otro_contenedor_avisa(tmp_path):
+    # El Postgres de otro proyecto en Docker también impide levantar Astro.
+    puerto = _puerto_libre()
+    with socket.socket() as servidor:
+        servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        servidor.bind(("127.0.0.1", puerto))
+        servidor.listen()
+        proc, lineas = _correr(tmp_path, STUB_PS=f"otro-pg 0.0.0.0:{puerto}->5432/tcp\\n")
+    assert proc.returncode == 0
+    assert _linea(lineas, "AVISO", f"puerto {puerto}"), lineas
