@@ -19,8 +19,16 @@ Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio. C
 
 ## Requisitos
 
-- Windows con WSL2 (Ubuntu) y **8 GB** asignados a WSL (`%UserProfile%\.wslconfig`, `memory=8GB`; se aplica después de `wsl --shutdown`). Todo corre dentro de WSL, en el filesystem de Linux (`~/projects/caudal-lakehouse`), nunca bajo `/mnt/c`.
-- Docker Engine dentro de WSL: `sudo bash scripts/setup/install-docker-wsl.sh` y después reabrir la terminal (para que el usuario quede en el grupo `docker`).
+Corre en **Ubuntu**, **macOS** (Intel o Apple Silicon: todas las imágenes tienen versión arm64) y **Windows con WSL2**. Lo que cambia entre sistemas es cómo se instala Docker y dónde se le asigna memoria: hacen falta unos **8 GB para Docker**.
+
+| Sistema | Docker y memoria |
+|---|---|
+| Ubuntu | Docker Engine: `sudo bash scripts/setup/install-docker-wsl.sh` (sirve en Ubuntu, con o sin WSL; requiere systemd) o la [guía oficial](https://docs.docker.com/engine/install/ubuntu/). Después, reabrir la terminal para quedar en el grupo `docker`. Docker usa la memoria de la máquina |
+| macOS | [Docker Desktop](https://www.docker.com/products/docker-desktop/) u [OrbStack](https://orbstack.dev/), con 8 GB en la configuración de recursos. `brew install uv astro` instala las otras dos herramientas |
+| Windows | WSL2 con Ubuntu y **8 GB** asignados (`%UserProfile%\.wslconfig`, `memory=8GB`; se aplica después de `wsl --shutdown`). Todo corre dentro de WSL, en el filesystem de Linux (`~/projects/caudal-lakehouse`), nunca bajo `/mnt/c`. Docker Engine dentro de WSL, como en Ubuntu |
+
+En todos:
+
 - [`uv`](https://docs.astral.sh/uv/) (Python 3.12 lo instala `uv` según `.python-version`).
 - [Astro CLI](https://www.astronomer.io/docs/astro/cli/install-cli) 1.48 para Airflow.
 - Node 22 para el dashboard (solo si se quiere construirlo en local).
@@ -31,8 +39,9 @@ Puertos usados: 8080 y 5432 quedan para Astro (Airflow y su Postgres), MinIO 900
 ## Arranque
 
 ```bash
-sudo bash scripts/setup/configure-hosts.sh   # una vez: `caudal-minio` resuelve también desde WSL
+sudo bash scripts/setup/configure-hosts.sh       # una vez: `caudal-minio` resuelve también desde el host (Linux, macOS o WSL)
 cp .env.example .env                              # y completar EIA_API_KEY (si falta, dejar CAUDAL_DBT_EXCLUDE=tag:eia+)
+bash scripts/dev/verificar-entorno.sh             # revisa Docker, memoria, uv, Astro, caudal-minio, .env y puertos
 uv sync
 bash scripts/dev/levantar.sh                      # compose + bootstrap del lakehouse + Airflow
 bash scripts/dev/bajar.sh                         # apaga todo y libera memoria (los datos quedan)
@@ -97,7 +106,7 @@ bash scripts/dev/harlequin.sh                     # IDE SQL en la terminal
 
 La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infraestructura: ruff, tests unitarios (incluye un test que rechaza hosts, puertos y rutas locales en el código del motor), `ducto validate`, `ducto schema --check` y dbt con el target `ci`. El dashboard se publica con `.github/workflows/dashboard.yml`.
 
-**Memoria:** con 8 GB en WSL no conviene correr a la vez dbt, Airflow, los tests de integración y el build de Evidence (~3 GB). `caudal_transform` corre una tarea dbt por vez (`CAUDAL_DBT_MAX_TASKS`).
+**Memoria:** con 8 GB para Docker no conviene correr a la vez dbt, Airflow, los tests de integración y el build de Evidence (~3 GB). `caudal_transform` corre una tarea dbt por vez (`CAUDAL_DBT_MAX_TASKS`).
 
 ## Estado y limitaciones
 

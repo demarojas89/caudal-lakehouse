@@ -57,3 +57,12 @@ def test_yaml_de_la_guia_valida(tmp_path):
     proyecto = load_project(tmp_path)
     for nombre in nuevos:
         assert nombre in {**proyecto.connections, **proyecto.sources, **proyecto.sinks}
+
+
+def test_readme_cubre_los_tres_sistemas():
+    texto = (RAIZ / "README.md").read_text(encoding="utf-8")
+    assert "scripts/setup/configure-hosts.sh" in texto
+    assert "scripts/dev/verificar-entorno.sh" in texto
+    assert "configure-hosts-wsl.sh" not in texto
+    for sistema in ("macOS", "Ubuntu", "WSL2"):
+        assert sistema in texto, sistema

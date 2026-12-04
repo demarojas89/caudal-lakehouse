@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Instala Docker Engine (repo oficial de Docker) dentro de Ubuntu en WSL2.
-# Requiere systemd activo en WSL (/etc/wsl.conf: [boot] systemd=true).
+# Instala Docker Engine (repo oficial de Docker) en Ubuntu, nativo o dentro de WSL2.
+# Requiere systemd (en WSL: /etc/wsl.conf con [boot] systemd=true).
 # Uso: sudo bash scripts/setup/install-docker-wsl.sh
 set -euo pipefail
 

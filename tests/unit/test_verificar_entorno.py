@@ -68,20 +68,29 @@ def _correr(tmp_path: Path, sin=(), env_file: Path | None = None, **extra: str):
 
 
 def _linea(lineas: list[str], estado: str, chequeo: str) -> str | None:
-    return next((l for l in lineas if l.startswith(f"{estado} {chequeo}")), None)
+    return next((x for x in lineas if x.startswith(f"{estado} {chequeo}")), None)
 
 
 def test_verificar_todo_ok(tmp_path):
     proc, lineas = _correr(tmp_path)
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    for chequeo in ("docker", "docker compose", "memoria de Docker", "uv", "astro", "node",
-                    "caudal-minio", ".env"):
+    for chequeo in (
+        "docker",
+        "docker compose",
+        "memoria de Docker",
+        "uv",
+        "astro",
+        "node",
+        "caudal-minio",
+        ".env",
+    ):
         assert _linea(lineas, "OK", chequeo), (chequeo, lineas)
-    assert not [l for l in lineas if l.startswith("FALTA")]
+    assert not [x for x in lineas if x.startswith("FALTA")]
 
 
-@pytest.mark.skipif(Path("/usr/bin/uv").exists() or Path("/bin/uv").exists(),
-                    reason="hay un uv real en /usr/bin")
+@pytest.mark.skipif(
+    Path("/usr/bin/uv").exists() or Path("/bin/uv").exists(), reason="hay un uv real en /usr/bin"
+)
 def test_verificar_sin_uv_falta(tmp_path):
     proc, lineas = _correr(tmp_path, sin=("uv",))
     assert proc.returncode == 1
@@ -157,7 +166,6 @@ def test_verificar_puerto_ajeno_es_aviso(tmp_path):
         proc, lineas = _correr(tmp_path)
     assert proc.returncode == 0
     assert _linea(lineas, "AVISO", f"puerto {puerto}"), lineas
-
 
 
 def test_verificar_puerto_en_un_rango_publicado_no_avisa(tmp_path):

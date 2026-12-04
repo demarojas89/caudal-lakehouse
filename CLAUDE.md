@@ -35,19 +35,20 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Las fases 2 a 8 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
 - Fase 9 completa (2026-12-03): fuente Open-Meteo solo con YAML (`git diff` vacío en `ducto/`), silver y gold de clima (`mart_renovables_mensual`) y página *Recurso renovable*. Cadena verificada en Airflow, incluida la EIA. Ver `docs/adr/notas-fase9.md`.
 - Fase 10a completa (2026-12-03, sin cuenta de AWS): resolver de Secrets Manager, SigV4 en PyIceberg y DuckDB (Glue o S3 Tables) y target `aws` de dbt; probados hasta el 403 de Glue con claves falsas. Ver `docs/adr/notas-fase10.md`.
+- Portabilidad (2026-12-04): `configure-hosts.sh` (Linux, macOS, WSL), `verificar-entorno.sh`, README por sistema y API simulada con dependencias fijadas. Ver `docs/adr/notas-portabilidad.md`.
 - Siguiente: Fase 10b (Terraform, primera corrida real, `astro deploy`). Crea recursos con costo: **solo con el usuario**.
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas
 
-- Todo corre **dentro de WSL2 Ubuntu**, en `~/projects/caudal-lakehouse`. Nunca bajo `/mnt/c/...`.
+- El proyecto corre en Linux, macOS y Windows con WSL2. En la PC con Windows del usuario todo corre **dentro de WSL2 Ubuntu**, en `~/projects/caudal-lakehouse`, nunca bajo `/mnt/c/...`. Los scripts `.sh` son compatibles con bash 3.2 y sin comandos exclusivos de GNU (`tests/unit/test_scripts_portables.py`).
 - Python solo vía `uv`, versión fijada en `.python-version` (3.12). Nada de `pip` global.
 - **Puertos 8080 y 5432 reservados para Astro CLI.** El compose local usa MinIO `9000`/`9001` y Lakekeeper `8181`. El Postgres de Lakekeeper no se publica.
 - **Cero secretos en el repo.** Credenciales en `.env` (ignorado por git). En los YAML, los secretos se referencian como `${secret:NOMBRE}`.
-- El endpoint S3 local es `http://caudal-minio:9000` desde todos lados (WSL y contenedores). No usar `localhost:9000` ni `minio:9000`.
+- El endpoint S3 local es `http://caudal-minio:9000` desde todos lados (host y contenedores). No usar `localhost:9000` ni `minio:9000`.
 - En dbt sobre Iceberg usar `materialized='iceberg_table'`, no `table`: la de dbt-duckdb renombra dentro de una transacción y el catálogo REST no lo soporta. Tampoco sirve `--full-refresh`: para reconstruir un incremental se borra la tabla (PyIceberg `drop_table`) y se corre de nuevo.
 - Los modelos que dependen de la EIA llevan `tags: ['eia']`.
-- **Memoria (~8 GB en WSL):** no correr a la vez dbt, Airflow, tests de integración y el build de Evidence (~3,2 GB). `caudal_transform` usa `CAUDAL_DBT_MAX_TASKS=1`, y aun así Airflow + una tarea dbt + VS Code colgaron la PC: no dispararlo sin que el usuario esté presente, y bajar Airflow (`astro dev stop`) apenas se termine de usar.
+- **Memoria (~8 GB para Docker; en esta PC, WSL):** no correr a la vez dbt, Airflow, tests de integración y el build de Evidence (~3,2 GB). `caudal_transform` usa `CAUDAL_DBT_MAX_TASKS=1`, y aun así Airflow + una tarea dbt + VS Code colgaron la PC: no dispararlo sin que el usuario esté presente, y bajar Airflow (`astro dev stop`) apenas se termine de usar.
 - El snapshot del dashboard se actualiza a mano y se commitea; el pipeline nunca escribe en git.
 - Airflow no importa `ducto`: lo invoca por CLI desde su venv (`$CAUDAL_VENV`). `orchestration/include/caudal/` es una copia generada por `scripts/orquestacion/preparar.sh`: no se edita a mano.
 - **Nada de hosts, puertos ni rutas locales en el código.** Todo sale de variables de entorno o de perfiles de configuración (`local` / `aws`).
@@ -79,6 +80,8 @@ uv run dbt build --project-dir transform --profiles-dir transform --exclude tag:
 uv run dbt seed --project-dir transform --profiles-dir transform --target ci && uv run dbt build --project-dir transform --profiles-dir transform --target ci   # fixtures en DuckDB, sin red (seed primero)
 
 bash scripts/dev/levantar.sh              # todo: compose + bootstrap + preparar + Airflow (Astro)
+bash scripts/dev/verificar-entorno.sh    # revisa Docker, memoria, uv, Astro, caudal-minio, .env y puertos (no cambia nada)
+sudo bash scripts/setup/configure-hosts.sh   # una vez por máquina: caudal-minio → 127.0.0.1 (Linux, macOS o WSL)
 bash scripts/dev/bajar.sh                 # apaga Airflow y el compose (datos quedan); --borrar-datos borra volúmenes (pide confirmación)
 bash scripts/orquestacion/preparar.sh     # recopia pipelines/profiles/transform/ducto a orchestration/include/caudal
 cd orchestration && astro dev pytest --env ../.env   # tests de los DAGs (en el contenedor)
