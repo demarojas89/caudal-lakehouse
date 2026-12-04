@@ -31,7 +31,7 @@ Puertos usados: 8080 y 5432 quedan para Astro (Airflow y su Postgres), MinIO 900
 ## Arranque
 
 ```bash
-sudo bash scripts/setup/configure-hosts-wsl.sh   # una vez: `caudal-minio` resuelve también desde WSL
+sudo bash scripts/setup/configure-hosts.sh   # una vez: `caudal-minio` resuelve también desde WSL
 cp .env.example .env                              # y completar EIA_API_KEY (si falta, dejar CAUDAL_DBT_EXCLUDE=tag:eia+)
 uv sync
 bash scripts/dev/levantar.sh                      # compose + bootstrap del lakehouse + Airflow

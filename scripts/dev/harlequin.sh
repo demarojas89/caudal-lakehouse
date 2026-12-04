@@ -22,7 +22,7 @@ host="${S3_ENDPOINT#*://}"
 ssl=false
 [[ "$S3_ENDPOINT" == https://* ]] && ssl=true
 
-init="$(mktemp --suffix=.sql)"
+init="$(mktemp "${TMPDIR:-/tmp}/caudal-harlequin.XXXXXX")"
 trap 'rm -f "$init"' EXIT
 cat > "$init" <<SQL
 install httpfs; load httpfs;
