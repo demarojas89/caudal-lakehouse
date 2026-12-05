@@ -8,13 +8,40 @@ Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio. C
 - **Orquestación Airflow 3** (Astro CLI): un DAG por source y por sink, generados desde los YAML y encadenados por Assets.
 - **Dashboard Evidence** publicado en GitHub Pages desde un snapshot agregado de gold: **[demarojas89.github.io/caudal-lakehouse](https://demarojas89.github.io/caudal-lakehouse/)**.
 
+```mermaid
+flowchart LR
+    subgraph fuentes["Fuentes"]
+        sen["CSV Secretaría de Energía"]
+        bcra["API BCRA (A 3500)"]
+        eia["API EIA (Brent, Henry Hub)"]
+        om["API Open-Meteo (clima)"]
+    end
+    ingesta["ducto<br/>(YAML)"]
+    landing[("landing<br/>archivo original")]
+    subgraph lake["Lakehouse Iceberg"]
+        bronze[("bronze<br/>texto")]
+        silver[("silver<br/>tipado")]
+        gold[("gold<br/>dims, hechos, marts")]
+    end
+    egreso["ducto<br/>(sinks)"]
+    partner["API partner"]
+    parquet["Parquet para partners"]
+    dashboard["snapshot → Evidence<br/>(GitHub Pages)"]
+
+    sen & bcra & eia & om --> ingesta --> landing --> bronze
+    bronze -- dbt --> silver -- dbt --> gold
+    gold --> egreso
+    egreso --> partner
+    egreso --> parquet
+    gold --> dashboard
 ```
- CSV Secretaría de Energía ─┐                    ┌──────────── lakehouse Iceberg ────────────┐
- API BCRA (A 3500) ─────────┼─► ducto ─► landing ─► bronze ─► dbt ─► silver ─► gold ──────────┼─► ducto (sinks) ─► API partner / Parquet
- API EIA (Brent, HH) ───────┤   (YAML)              (texto)          (tipado)  (dims, hechos,  │
- API Open-Meteo (clima) ────┘                                                  marts)          │
-                                                                                               └─► snapshot ─► Evidence (GitHub Pages)
-                     Airflow: source ─(Asset bronze)─► caudal_transform ─(Assets gold)─► sinks
+
+En Airflow la cadena se arma sola con Assets: cada carga nueva en bronze dispara la transformación, y cada tabla gold actualizada dispara los sinks que la usan.
+
+```mermaid
+flowchart LR
+    source["DAG por source<br/>ducto__source__*"] -- "Asset bronze.*" --> transform["caudal_transform<br/>(dbt con Cosmos)"]
+    transform -- "Assets gold.*" --> sink["DAG por sink<br/>ducto__sink__*"]
 ```
 
 ## Requisitos
@@ -72,7 +99,7 @@ En Airflow la cadena es automática: cada source tiene su DAG (`ducto__source__<
 
 ## Agregar una fuente
 
-Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente en 5 minutos](docs/guia-agregar-una-fuente.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
+Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente en 5 minutos](docs/guias/agregar-una-fuente.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
 
 ## Estructura
 
@@ -120,4 +147,4 @@ La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infr
 - Diseño: [docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md](docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md)
 - Roadmap: [docs/PLAN.md](docs/PLAN.md)
 - Decisiones: [docs/adr/README.md](docs/adr/README.md) (ADRs y notas de cada fase)
-- Guía: [docs/guia-agregar-una-fuente.md](docs/guia-agregar-una-fuente.md)
+- Guía: [docs/guias/agregar-una-fuente.md](docs/guias/agregar-una-fuente.md)

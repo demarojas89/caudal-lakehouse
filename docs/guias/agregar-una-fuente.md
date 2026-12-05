@@ -6,7 +6,7 @@ El ejemplo usa la API simulada del repo (`mock_api/`, endpoint `/v1/precios`): p
 
 ## 0. Antes de empezar
 
-El entorno local arriba (ver el [README](../README.md#arranque)) y las variables de `.env` cargadas:
+El entorno local arriba (ver el [README](../../README.md#arranque)) y las variables de `.env` cargadas:
 
 ```bash
 set -a && . ./.env && set +a
