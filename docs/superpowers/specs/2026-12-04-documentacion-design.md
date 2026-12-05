@@ -1,7 +1,7 @@
 # Documentación del proyecto para quien llega desde el portfolio: diseño
 
 - **Fecha:** 2026-12-04
-- **Estado:** borrador para aprobación
+- **Estado:** aprobado por el autor (2026-12-05), con un cambio: el diagrama del README pasa a Mermaid (5.10)
 - **Siguiente paso:** plan de implementación en `docs/superpowers/plans/`
 
 ## 1. Intención y por qué
@@ -138,7 +138,9 @@ Entre 15 y 25 términos, una o dos líneas cada uno y con el uso concreto en el 
 - **`agregar-un-destino.md`** (nueva, con el mismo estilo que la de fuentes): un sink `file` de ejemplo sobre un mart existente, con su conexión, `ducto validate`, `ducto run sink`, cómo se ve en `ducto_meta.runs` (incluido `skipped`), cómo se dispara en Airflow y cómo limpiar el ejemplo. Se sigue de verdad antes de darla por buena, como se hizo con la de fuentes en la fase 8. Para el paso de Airflow se levanta solo Airflow, se dispara a mano el DAG del sink (sin `caudal_transform` ni dbt) y se baja Airflow enseguida (decisión de Claude, por la memoria de WSL).
 
 ### 5.10 README
-Sin reescribirlo. La sección "Documentación" pasa a empezar por `docs/README.md` y se actualiza la ruta de la guía de fuentes. El diagrama de texto plano se queda: el README tiene que leerse bien también fuera de GitHub.
+Sin reescribirlo. La sección "Documentación" pasa a empezar por `docs/README.md` y se actualiza la ruta de la guía de fuentes.
+
+**El diagrama de texto plano se reemplaza por uno Mermaid** (decisión del autor, 2026-12-05): en GitHub se veía cortado, con barra de desplazamiento y flechas desalineadas. Muestra lo mismo: las cuatro fuentes, `ducto`, las capas del lakehouse, los sinks, el snapshot y la cadena de Airflow. Fuera de GitHub se lee como texto; el costo es aceptable porque la entrada principal al repo es GitHub.
 
 ## 6. Calidad y verificación
 
@@ -155,6 +157,6 @@ Sin reescribirlo. La sección "Documentación" pasa a empezar por `docs/README.m
 
 **Decidió el autor:** el público (data engineer junior o semi-senior que llega desde el portfolio y quiere entender el funcionamiento y las decisiones), Markdown en `docs/` y el recorrido guiado (enfoque 1).
 
-**Decisiones de Claude (a revisar):** el registro que se sigue en `02` (producción de un pozo y un mes), sumar un glosario, la lista de 12 decisiones, mover la guía de fuentes a `docs/guias/`, que la guía de destinos use un sink `file`, y no tocar el diagrama del README.
+**Decisiones de Claude (a revisar):** el registro que se sigue en `02` (producción de un pozo y un mes), sumar un glosario, la lista de 12 decisiones, mover la guía de fuentes a `docs/guias/` y que la guía de destinos use un sink `file`. El autor las aprobó con el diseño.
 
 **Queda al builder:** el pozo concreto de `02` (uno de Vaca Muerta con producción desde 2020), la redacción, el tipo de diagrama Mermaid de cada caso y el orden interno de cada página.
