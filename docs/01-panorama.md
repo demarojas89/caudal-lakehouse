@@ -1,6 +1,6 @@
 # 1. Panorama
 
-Qué problema resuelve el proyecto, con qué piezas y dónde corre cada una. Lectura: unos 7 minutos.
+Qué problema resuelve el proyecto, con qué piezas y dónde corre cada una. Lectura: unos 6 minutos.
 
 ## El caso de uso
 

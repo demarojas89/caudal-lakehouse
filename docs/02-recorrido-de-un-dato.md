@@ -1,6 +1,6 @@
 # 2. Recorrido de un dato
 
-Esta página sigue **un solo dato** desde el CSV de la Secretaría de Energía hasta el dashboard: la producción del pozo `YPF.Nq.SOil-391(h)` en **junio de 2023**. Es un pozo horizontal de YPF en Loma Campana (Neuquén), en la formación Vaca Muerta, que produjo petróleo y gas todos los meses desde 2020. Lectura: unos 9 minutos.
+Esta página sigue **un solo dato** desde el CSV de la Secretaría de Energía hasta el dashboard: la producción del pozo `YPF.Nq.SOil-391(h)` en **junio de 2023**. Es un pozo horizontal de YPF en Loma Campana (Neuquén), en la formación Vaca Muerta, que produjo petróleo y gas todos los meses desde 2020. Lectura: unos 8 minutos.
 
 Los valores son reales: salen del lakehouse local, cargado el 2026-12-04 con la producción 2020-2023. Cada parada trae la consulta para repetirla con la consola SQL (ver [Levantar y testear](guias/levantar-y-testear.md)):
 

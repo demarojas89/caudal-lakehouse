@@ -1,6 +1,6 @@
 # 6. Decisiones clave
 
-Las doce decisiones que más condicionan el proyecto, cada una con el problema, las alternativas, lo que se eligió y lo que cuesta. Lectura: unos 10 minutos.
+Las doce decisiones que más condicionan el proyecto, cada una con el problema, las alternativas, lo que se eligió y lo que cuesta. Lectura: unos 11 minutos.
 
 El detalle está en los [ADR](adr/README.md) (registros de decisiones de arquitectura) y en las notas de cada fase. Esta página los resume para leerlos de corrido.
 

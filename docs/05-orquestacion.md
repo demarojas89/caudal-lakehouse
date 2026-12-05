@@ -1,6 +1,6 @@
 # 5. Orquestación
 
-Cómo Airflow decide qué correr y cuándo, sin que nadie escriba un DAG a mano. Lectura: unos 7 minutos.
+Cómo Airflow decide qué correr y cuándo, sin que nadie escriba un DAG a mano. Lectura: unos 6 minutos.
 
 ## Qué hace Airflow acá (y qué no)
 

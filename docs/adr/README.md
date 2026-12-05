@@ -1,6 +1,6 @@
 # Decisiones de arquitectura
 
-Los ADRs registran las decisiones que más condicionan el proyecto; las **notas de cada fase** guardan el detalle (decisiones menores, mediciones, verificaciones y pendientes). El diseño completo está en [`docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md`](../superpowers/specs/2026-12-02-caudal-lakehouse-design.md).
+Para una lectura de corrido, las doce decisiones principales están resumidas en [Decisiones clave](../06-decisiones-clave.md), dentro de la [documentación](../README.md). Los ADRs registran las decisiones que más condicionan el proyecto; las **notas de cada fase** guardan el detalle (decisiones menores, mediciones, verificaciones y pendientes). El diseño completo está en [`docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md`](../superpowers/specs/2026-12-02-caudal-lakehouse-design.md).
 
 | ADR | Decisión |
 |---|---|

@@ -1,6 +1,6 @@
 # 4. Modelo de datos
 
-Qué tablas hay en cada capa, qué representa una fila de cada una y cómo se relacionan las de gold. Lectura: unos 8 minutos.
+Qué tablas hay en cada capa, qué representa una fila de cada una y cómo se relacionan las de gold. Lectura: unos 7 minutos.
 
 La **granularidad** de una tabla es la respuesta a "¿una fila de esta tabla es una…?". Es lo primero que hay que saber antes de sumar o cruzar tablas: si se suman dos tablas de granularidad distinta, se cuentan las cosas dos veces.
 

@@ -145,3 +145,22 @@ def test_paginas_citan_rutas_existentes(pagina):
 @pytest.mark.parametrize("pagina", [RAIZ / "README.md", *PAGINAS], ids=_id)
 def test_enlaces_relativos_existen(pagina):
     assert enlaces_rotos(pagina) == []
+
+
+def test_readme_empieza_la_documentacion_por_el_mapa():
+    texto = (RAIZ / "README.md").read_text(encoding="utf-8")
+    assert "docs/README.md" in texto
+
+
+def test_mapa_enlaza_todas_las_paginas():
+    mapa = RAIZ / "docs" / "README.md"
+    assert mapa.exists()
+    enlazadas = {
+        (mapa.parent / destino.partition("#")[0]).resolve()
+        for destino in re.findall(r"\]\(([^)\s]+)\)", mapa.read_text(encoding="utf-8"))
+        if not destino.startswith("http")
+    }
+    faltan = [
+        _id(p) for p in PAGINAS if p.name not in ("PLAN.md", "README.md") and p not in enlazadas
+    ]
+    assert not faltan, faltan

@@ -1,6 +1,6 @@
 # 3. Lakehouse y medallion
 
-Cómo se guardan los datos, en qué capas y quién escribe cada una. Lectura: unos 9 minutos.
+Cómo se guardan los datos, en qué capas y quién escribe cada una. Lectura: unos 7 minutos.
 
 ## Qué es un lakehouse
 

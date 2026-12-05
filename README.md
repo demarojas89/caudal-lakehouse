@@ -97,9 +97,9 @@ cd dashboard && npm ci && npm run sources && npm run dev             # Evidence 
 
 En Airflow la cadena es automática: cada source tiene su DAG (`ducto__source__<nombre>`, con el `schedule` del YAML), una carga nueva en bronze dispara `caudal_transform` (dbt con Cosmos) y los Assets `gold.*` disparan los DAGs de los sinks (`ducto__sink__<nombre>`).
 
-## Agregar una fuente
+## Agregar una fuente o un destino
 
-Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente en 5 minutos](docs/guias/agregar-una-fuente.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
+Un YAML en `pipelines/sources/` o en `pipelines/sinks/` y listo: ver las guías [Agregar una fuente](docs/guias/agregar-una-fuente.md) y [Agregar un destino](docs/guias/agregar-un-destino.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
 
 ## Estructura
 
@@ -144,7 +144,8 @@ La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infr
 
 ## Documentación
 
-- Diseño: [docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md](docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md)
-- Roadmap: [docs/PLAN.md](docs/PLAN.md)
+**Para entender el proyecto, empezá por [docs/README.md](docs/README.md):** un recorrido de seis páginas (panorama, recorrido de un dato, lakehouse y medallion, modelo de datos, orquestación y decisiones clave), un glosario y guías para levantarlo, testearlo y agregar fuentes o destinos.
+
 - Decisiones: [docs/adr/README.md](docs/adr/README.md) (ADRs y notas de cada fase)
-- Guía: [docs/guias/agregar-una-fuente.md](docs/guias/agregar-una-fuente.md)
+- Roadmap: [docs/PLAN.md](docs/PLAN.md)
+- Diseño original: [docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md](docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md)

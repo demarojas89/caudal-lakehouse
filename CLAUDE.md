@@ -9,7 +9,8 @@ Proyecto personal de **aprendizaje y portfolio**: framework de datos de punta a 
 1. Diseño aprobado: `docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md`
 2. Roadmap por fases: `docs/PLAN.md`
 3. Plan detallado de la fase en curso: `docs/superpowers/plans/` (el de fecha más reciente)
-4. Decisiones tomadas después del diseño: `docs/adr/` (cuando existan)
+4. Decisiones tomadas después del diseño: `docs/adr/`
+5. Documentación para lectores (recorrido, glosario y guías): `docs/README.md`. Si un cambio la contradice, se actualiza en el mismo commit.
 
 No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 
