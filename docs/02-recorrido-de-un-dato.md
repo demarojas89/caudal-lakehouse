@@ -146,7 +146,7 @@ Bronze guarda la historia completa; silver y gold, la verdad vigente. Este pozo 
 
 ## ¿Por qué así?
 
-- Por qué bronze guarda texto y el tipado se hace en silver: [decisión 5](06-decisiones-clave.md).
-- Por qué landing guarda el archivo original: [decisión 6](06-decisiones-clave.md).
-- Por qué dbt escribe Iceberg con una materialización propia: [decisión 4](06-decisiones-clave.md).
-- Por qué los sinks publican solo lo que cambió: [decisión 9](06-decisiones-clave.md).
+- Por qué bronze guarda texto y el tipado se hace en silver: [decisión 5](06-decisiones-clave.md#5-bronze-como-texto).
+- Por qué landing guarda el archivo original: [decisión 6](06-decisiones-clave.md#6-landing-guarda-el-original).
+- Por qué dbt escribe Iceberg con una materialización propia: [decisión 4](06-decisiones-clave.md#4-dbt-escribe-iceberg-directo).
+- Por qué los sinks publican solo lo que cambió: [decisión 9](06-decisiones-clave.md#9-sinks-por-assets-con-huella).

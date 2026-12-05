@@ -83,7 +83,7 @@ El detalle carpeta por carpeta está en el [README](../README.md#estructura).
 
 ## ¿Por qué así?
 
-- Por qué un motor propio y no una herramienta existente: [decisión 1](06-decisiones-clave.md).
-- Por qué Iceberg con un catálogo REST: [decisión 2](06-decisiones-clave.md).
-- Por qué DuckDB y no Spark: [decisión 3](06-decisiones-clave.md).
-- Por qué perfiles en lugar de hosts en el código: [decisión 12](06-decisiones-clave.md).
+- Por qué un motor propio y no una herramienta existente: [decisión 1](06-decisiones-clave.md#1-motor-propio-ducto).
+- Por qué Iceberg con un catálogo REST: [decisión 2](06-decisiones-clave.md#2-iceberg-con-catálogo-rest).
+- Por qué DuckDB y no Spark: [decisión 3](06-decisiones-clave.md#3-duckdb-en-un-solo-nodo).
+- Por qué perfiles en lugar de hosts en el código: [decisión 12](06-decisiones-clave.md#12-perfiles-y-cero-hosts-en-el-código).

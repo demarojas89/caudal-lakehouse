@@ -91,9 +91,9 @@ Hay una trampa: `dbt build --full-refresh` **no funciona**, por el mismo problem
 
 ## ¿Por qué así?
 
-- Por qué Iceberg y un catálogo REST: [decisión 2](06-decisiones-clave.md).
-- Por qué DuckDB de un solo nodo: [decisión 3](06-decisiones-clave.md).
-- Por qué dbt escribe Iceberg directo: [decisión 4](06-decisiones-clave.md).
-- Por qué bronze guarda texto: [decisión 5](06-decisiones-clave.md).
-- Por qué el estado vive en tablas Iceberg: [decisión 7](06-decisiones-clave.md).
-- Por qué la CI corre sin Iceberg: [decisión 11](06-decisiones-clave.md).
+- Por qué Iceberg y un catálogo REST: [decisión 2](06-decisiones-clave.md#2-iceberg-con-catálogo-rest).
+- Por qué DuckDB de un solo nodo: [decisión 3](06-decisiones-clave.md#3-duckdb-en-un-solo-nodo).
+- Por qué dbt escribe Iceberg directo: [decisión 4](06-decisiones-clave.md#4-dbt-escribe-iceberg-directo).
+- Por qué bronze guarda texto: [decisión 5](06-decisiones-clave.md#5-bronze-como-texto).
+- Por qué el estado vive en tablas Iceberg: [decisión 7](06-decisiones-clave.md#7-metadatos-en-iceberg).
+- Por qué la CI corre sin Iceberg: [decisión 11](06-decisiones-clave.md#11-ci-sin-infraestructura).

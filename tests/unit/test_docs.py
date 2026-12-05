@@ -100,7 +100,7 @@ def _anclas(archivo: Path) -> set[str]:
     texto = _sin_codigo(archivo.read_text(encoding="utf-8"))
     anclas, vistas = set(), {}
     for titulo in re.findall(r"^#{1,6} +(.+?)\s*#*$", texto, flags=re.M):
-        base = slug_github(re.sub(r"[`*_]|\[([^\]]*)\]\([^)]*\)", r"\1", titulo))
+        base = slug_github(re.sub(r"[`*]|\[([^\]]*)\]\([^)]*\)", r"\1", titulo))
         n = vistas.get(base, 0)
         vistas[base] = n + 1
         anclas.add(base if n == 0 else f"{base}-{n}")
@@ -126,6 +126,12 @@ def test_slug_github():
     assert slug_github("¿Por qué así?") == "por-qué-así"
     assert slug_github("0. Antes de empezar") == "0-antes-de-empezar"
     assert slug_github("dbt + DuckDB") == "dbt--duckdb"
+
+
+def test_anclas_conservan_el_guion_bajo(tmp_path):
+    pagina = tmp_path / "p.md"
+    pagina.write_text("## La materialización `iceberg_table`\n", encoding="utf-8")
+    assert _anclas(pagina) == {"la-materialización-iceberg_table"}
 
 
 @pytest.mark.parametrize("pagina", PAGINAS, ids=_id)

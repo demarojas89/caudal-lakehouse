@@ -147,6 +147,6 @@ Hay un detalle que confunde. **La operadora de un pozo puede cambiar** con el ti
 
 ## ¿Por qué así?
 
-- Por qué silver deduplica y no bronze: [decisión 5](06-decisiones-clave.md).
-- Por qué gold tiene contratos y quién depende de ellos: [decisión 9](06-decisiones-clave.md).
-- Por qué el dashboard lee un snapshot y no gold directo: [decisión 10](06-decisiones-clave.md).
+- Por qué silver deduplica y no bronze: [decisión 5](06-decisiones-clave.md#5-bronze-como-texto).
+- Por qué gold tiene contratos y quién depende de ellos: [decisión 9](06-decisiones-clave.md#9-sinks-por-assets-con-huella).
+- Por qué el dashboard lee un snapshot y no gold directo: [decisión 10](06-decisiones-clave.md#10-dashboard-desde-un-snapshot-manual).
