@@ -59,7 +59,7 @@ Subagente revisor sobre `94f319a..HEAD`: sin críticos; un importante (la censur
 
 - `uv run pytest tests/scripts` (snapshot y coherencia fuente/páginas/snapshot sin Node) en verde.
 - `npm run sources:strict` y `npm run build:strict` sin errores; el HTML prerenderizado muestra el último mes (12/2023), "Sin lotes en dead letter" y las series por tipo.
-- **No verificado:** cómo se ve en un navegador (no hay navegador en esta sesión) y el despliegue real en GitHub Pages (falta el remote).
+- **No verificado:** cómo se ve en un navegador (no hay navegador en esta sesión) y el despliegue real en GitHub Pages (falta el remote). *Actualización 2026-12-05:* desplegado en https://demarojas89.github.io/caudal-lakehouse/; ver [notas de portabilidad](notas-portabilidad.md#publicación-en-github).
 
 ## Pendiente
 

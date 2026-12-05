@@ -38,7 +38,12 @@ Menores diferidos:
 
 ## Publicación en GitHub
 
-Pendiente (Task 5 del plan).
+Se publicó el 2026-12-05, con el OK del autor:
+
+- **Repo:** https://github.com/demarojas89/caudal-lakehouse, público, con la historia completa (sin reescribir: los commits conservan el email del autor) y temas `data-engineering`, `lakehouse`, `iceberg`, `dbt`, `duckdb`, `airflow`, `evidence`. Solo se subió `main`; las ramas de trabajo quedan en local.
+- **Antes de publicar:** `gitleaks` 8.30.1 sobre toda la historia, sin hallazgos. `.env` nunca estuvo en git; `.env.example` solo tiene valores de desarrollo local.
+- **CI:** la primera corrida (push a `main`) pasó en 59 s: lint, tests unitarios, YAML y JSON Schema, dbt con el target `ci`.
+- **Dashboard:** GitHub Pages con `build_type=workflow` (por la API, sin pasar por *Settings*). El workflow `dashboard` se disparó a mano (`workflow_dispatch`), porque la push inicial no lo activó (tiene filtro `paths: dashboard/**`). Build en 1 min 13 s, deploy en 14 s. El sitio quedó en https://demarojas89.github.io/caudal-lakehouse/; las seis páginas y sus recursos JS responden 200 con el `basePath` `/caudal-lakehouse`.
 
 ## Prueba en macOS
 
