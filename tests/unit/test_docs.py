@@ -134,11 +134,19 @@ def test_anclas_conservan_el_guion_bajo(tmp_path):
     assert _anclas(pagina) == {"la-materialización-iceberg_table"}
 
 
+# Copias generadas por scripts/orquestacion/preparar.sh: no están en git (ni en el CI).
+GENERADAS = ("orchestration/include/caudal/",)
+
+
 @pytest.mark.parametrize("pagina", PAGINAS, ids=_id)
 def test_paginas_citan_rutas_existentes(pagina):
     # Los ejemplos de las guías se llaman demo_*: son archivos que el lector crea.
     citadas = rutas_citadas(pagina.read_text(encoding="utf-8"))
-    faltan = sorted(r for r in citadas if not (RAIZ / r).exists() and "demo_" not in r)
+    faltan = sorted(
+        r
+        for r in citadas
+        if not (RAIZ / r).exists() and "demo_" not in r and not r.startswith(GENERADAS)
+    )
     assert not faltan, faltan
 
 
