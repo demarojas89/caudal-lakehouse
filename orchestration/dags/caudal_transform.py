@@ -1,8 +1,8 @@
 """dbt (silver → gold) con Cosmos, disparado por cualquier Asset de bronze.
 
 Al terminar, `publicar_gold` emite un Asset `gold.<modelo>` por cada modelo gold que Cosmos
-renderizó (respeta `CAUDAL_DBT_EXCLUDE`, p. ej. `tag:eia+` sin clave de la EIA). Los sinks
-(Fase 6) se disparan por esos Assets.
+renderizó (respeta `CAUDAL_DBT_EXCLUDE`, p. ej. `tag:eia+` sin clave de la EIA). Hoy ningún DAG
+los consume: documentan el linaje hasta gold.
 """
 
 from __future__ import annotations

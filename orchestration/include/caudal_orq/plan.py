@@ -23,13 +23,6 @@ class SourceDag:
     asset: str  # nombre del Asset de Airflow: la tabla bronze (`bronze.<tabla>`)
 
 
-@dataclass(frozen=True)
-class SinkDag:
-    dag_id: str
-    sink: str
-    assets: tuple[str, ...]  # Assets gold que lo disparan (todos: AND)
-
-
 def _docs(pipelines_dir: Path, folder: str, kind: str):
     """(archivo, documento) de cada YAML de `folder` con el `kind` esperado."""
     for archivo in sorted((pipelines_dir / folder).glob("*.yaml")):
@@ -39,26 +32,6 @@ def _docs(pipelines_dir: Path, folder: str, kind: str):
             raise PlanError(f"{archivo.name}: YAML inválido: {e}") from None
         if isinstance(doc, dict) and doc.get("kind") == kind:
             yield archivo, doc
-
-
-def sink_dags(pipelines_dir: Path) -> list[SinkDag]:
-    """Un DAG por sink de `pipelines_dir/sinks/*.yaml`, ordenados por nombre."""
-    vistos: dict[str, Path] = {}
-    dags: list[SinkDag] = []
-    for archivo, doc in _docs(pipelines_dir, "sinks", "sink"):
-        name, model = doc.get("name"), doc.get("model")
-        if not isinstance(name, str) or not name:
-            raise PlanError(f"{archivo.name}: falta `name`")
-        if not isinstance(model, str) or not model:
-            raise PlanError(f"{archivo.name}: falta `model`")
-        if name in vistos:
-            raise PlanError(
-                f"{archivo.name}: el sink {name!r} ya está definido en {vistos[name].name}"
-            )
-        vistos[name] = archivo
-        depends_on = doc.get("depends_on") or [model]
-        dags.append(SinkDag(dag_id=f"ducto__sink__{name}", sink=name, assets=tuple(depends_on)))
-    return sorted(dags, key=lambda d: d.sink)
 
 
 def source_dags(pipelines_dir: Path) -> list[SourceDag]:
