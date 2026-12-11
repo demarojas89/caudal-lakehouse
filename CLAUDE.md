@@ -74,9 +74,7 @@ uv run ducto validate                     # valida pipelines/
 uv run ducto list
 uv run ducto schema --check               # JSON Schema de los YAML al día
 uv run ducto run source <name> [--from AAAA-MM-DD --to AAAA-MM-DD]
-uv run ducto state show|reset <name>       # sources y sinks (la huella de la última publicación)
-uv run ducto run sink <name> [--force]    # publica un modelo gold (rest_api o file)
-uv run ducto dead-letter show [<sink>]    # lotes que no se pudieron entregar
+uv run ducto state show|reset <name>       # estado incremental de un source
 uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a landing-drop
 uv run dbt build --project-dir transform --profiles-dir transform --exclude tag:eia+   # silver + gold en local (requiere .env)
 uv run dbt seed --project-dir transform --profiles-dir transform --target ci && uv run dbt build --project-dir transform --profiles-dir transform --target ci   # fixtures en DuckDB, sin red (seed primero)

@@ -34,11 +34,11 @@ def new_run_id(now: datetime) -> str:
 @dataclass(frozen=True)
 class RunRecord:
     run_id: str
-    kind: Literal["source", "sink"]
+    kind: Literal["source"]
     name: str
     started_at: datetime
     finished_at: datetime
-    status: Literal["success", "failed", "skipped"]  # skipped: sink sin cambios
+    status: Literal["success", "failed"]
     rows: int
     units: int
     error: str | None = None

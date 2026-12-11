@@ -1,3 +1,4 @@
+import pytest
 from typer.testing import CliRunner
 
 from ducto import __version__
@@ -101,118 +102,26 @@ def test_run_source_sin_json_mantiene_el_resumen(monkeypatch):
     assert r.stdout.strip() == "energia_produccion_pozos: 1 archivos, 3 filas (run r1)"
 
 
-# --- run sink / dead-letter / state de sinks ----------------------------------------------
+# --- sinks retirados ---------------------------------------------------------------------
 
 
-def _fake_sink_run(monkeypatch, status="success", rows=2, units=1, error=None, seen=None):
-    from datetime import UTC, datetime
-
-    from ducto import cli, engine
-    from ducto.state.runs import RunRecord
-
-    now = datetime(2026, 12, 3, tzinfo=UTC)
-    record = RunRecord(
-        run_id="r2",
-        kind="sink",
-        name="reporte",
-        started_at=now,
-        finished_at=now,
-        status=status,
-        rows=rows,
-        units=units,
-        error=error,
-    )
-
-    def fake(*a, **k):
-        if seen is not None:
-            seen.update(k)
-        return record
-
-    monkeypatch.setattr(cli, "_load", lambda d, p: (None, None))
-    monkeypatch.setattr(engine, "run_sink", fake)
+@pytest.mark.parametrize("args", [["run", "sink", "x"], ["dead-letter", "show"]])
+def test_comandos_de_sinks_ya_no_existen(args):
+    r = CliRunner().invoke(app, args)
+    assert r.exit_code == 2  # uso incorrecto: el comando no existe
+    assert "No such command" in r.output
 
 
-def test_run_sink_json(monkeypatch):
-    import json
-
-    seen: dict = {}
-    _fake_sink_run(monkeypatch, seen=seen)
-    r = CliRunner().invoke(app, ["run", "sink", "reporte", "--json", "--force"])
-    assert r.exit_code == 0, r.output
-    assert json.loads(r.stdout.strip().splitlines()[-1]) == {
-        "name": "reporte",
-        "run_id": "r2",
-        "status": "success",
-        "rows": 2,
-        "units": 1,
-        "error": None,
-        "skipped": False,
-    }
-    assert seen["force"] is True
-
-
-def test_run_sink_skipped_sale_0(monkeypatch):
-    import json
-
-    _fake_sink_run(monkeypatch, status="skipped", rows=0, units=0)
-    r = CliRunner().invoke(app, ["run", "sink", "reporte", "--json"])
-    assert r.exit_code == 0
-    assert json.loads(r.stdout.strip().splitlines()[-1])["skipped"] is True
-
-
-def test_run_sink_falla_sale_1(monkeypatch):
-    _fake_sink_run(monkeypatch, status="failed", rows=1, error="1 lotes a dead letter: HTTP 503")
-    r = CliRunner().invoke(app, ["run", "sink", "reporte"])
-    assert r.exit_code == 1
-    assert "dead letter" in r.output
-
-
-def test_run_sink_texto(monkeypatch):
-    _fake_sink_run(monkeypatch)
-    r = CliRunner().invoke(app, ["run", "sink", "reporte"])
-    assert r.exit_code == 0
-    assert r.stdout.strip() == "reporte: 2 filas en 1 lotes/archivos (run r2)"
-
-
-def test_dead_letter_show(monkeypatch):
-    from datetime import UTC, datetime
-
-    from ducto import cli
-    from ducto.state.dead_letter import DeadLetterEntry
-
-    e = DeadLetterEntry(
-        sink="reporte",
-        run_id="r2",
-        batch=3,
-        rows=50,
-        error="POST /x: HTTP 503 tras 3 intentos",
-        payload="[]",
-        created_at=datetime(2026, 12, 3, 10, 0, tzinfo=UTC),
-    )
-    pedidos = []
-
-    class Fake:
-        def recent(self, sink=None, limit=20):
-            pedidos.append((sink, limit))
-            return [e]
-
-    monkeypatch.setattr(cli, "_dead_letter", lambda d, p: Fake())
-    r = CliRunner().invoke(app, ["dead-letter", "show", "reporte", "--limit", "5"])
-    assert r.exit_code == 0, r.output
-    assert pedidos == [("reporte", 5)]
-    assert "reporte  r2  lote 3  50 filas  POST /x: HTTP 503 tras 3 intentos" in r.output
-
-
-def test_state_de_un_sink_usa_su_clave(tmp_path):
-    import pytest
-
+def test_state_key_solo_sources():
     from ducto.engine import state_key
     from ducto.errors import SpecError
     from ducto.spec import load_project
-    from tests.unit.test_spec_sinks import REST_SINK, proyecto
 
-    project = load_project(proyecto(tmp_path, ("r.yaml", REST_SINK)))
-    assert state_key(project, "reporte") == "sink:reporte"
-    with pytest.raises(SpecError, match="no existe el source o sink 'nada'"):
-        state_key(project, "nada")
-    assert state_key(load_project(REPO), "energia_produccion_pozos") == "energia_produccion_pozos"
+    project = load_project(REPO)  # todavía tiene pipelines/sinks/: no importa
+    assert state_key(project, "energia_produccion_pozos") == "energia_produccion_pozos"
+    with pytest.raises(
+        SpecError,
+        match=r"no existe el source 'reporte_mensual_operadoras'; "
+        r"disponibles: bcra_tipo_cambio_a3500",
+    ):
+        state_key(project, "reporte_mensual_operadoras")

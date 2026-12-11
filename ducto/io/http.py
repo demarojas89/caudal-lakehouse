@@ -1,4 +1,4 @@
-"""Cliente HTTP de los sources y sinks `rest_api`: auth, reintentos con backoff y rate limit.
+"""Cliente HTTP de los sources `rest_api`: auth, reintentos con backoff y rate limit.
 
 Los mensajes de error nunca incluyen el secreto: la URL se redacta antes de mostrarla.
 """
