@@ -81,49 +81,6 @@ def test_limitado_429_retry_after(api):
     assert r2.status_code == 200
 
 
-# --- receptor de reportes (sinks) -------------------------------------------------------
-
-AUTH = {"Authorization": f"Bearer {TOKEN}"}
-
-
-def test_receptor_guarda_lotes(api):
-    h = {**AUTH, "X-Ducto-Run-Id": "R1", "X-Ducto-Batch": "1"}
-    r = api.post("/v1/reportes/op", json={"registros": [{"a": 1}, {"a": 2}]}, headers=h)
-    assert r.status_code == 201
-    assert r.json() == {"recibidos": 2}
-    api.put("/v1/reportes/op", json=[{"a": 3}], headers={**AUTH, "X-Ducto-Batch": "2"})
-    body = api.get("/v1/reportes/op", headers=AUTH).json()
-    assert body["registros"] == [{"a": 1}, {"a": 2}, {"a": 3}]
-    assert [(lote["run_id"], lote["batch"]) for lote in body["lotes"]] == [("R1", "1"), (None, "2")]
-
-
-def test_receptor_otro_nombre_vacio(api):
-    assert api.get("/v1/reportes/nada", headers=AUTH).json() == {"lotes": [], "registros": []}
-
-
-def test_receptor_falla_n_veces(api):
-    url = "/v1/reportes/f?falla=2"
-    assert api.post(url, json=[{"a": 1}], headers=AUTH).status_code == 503
-    assert api.post(url, json=[{"a": 1}], headers=AUTH).status_code == 503
-    assert api.post(url, json=[{"a": 1}], headers=AUTH).status_code == 201
-
-
-def test_receptor_falla_siempre(api):
-    for _ in range(5):
-        assert api.post("/v1/reportes/f?falla=-1", json=[], headers=AUTH).status_code == 503
-    assert api.get("/v1/reportes/f", headers=AUTH).json()["registros"] == []
-
-
-def test_receptor_rechazo_422(api):
-    assert api.post("/v1/reportes/r?rechazo=1", json=[], headers=AUTH).status_code == 422
-
-
-def test_receptor_sin_token_401(api):
-    assert api.post("/v1/reportes/op", json=[]).status_code == 401
-    assert api.get("/v1/reportes/op").status_code == 401
-
-
-def test_reset_borra_reportes(api):
-    api.post("/v1/reportes/op", json=[{"a": 1}], headers=AUTH)
-    api.post("/v1/reset")
-    assert api.get("/v1/reportes/op", headers=AUTH).json()["registros"] == []
+def test_sin_receptor_de_reportes(api):
+    assert api.post("/v1/reportes/x", json=[]).status_code == 404
+    assert api.get("/v1/reportes/x").status_code == 404

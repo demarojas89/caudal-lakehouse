@@ -8,10 +8,7 @@ Endpoints (25 registros cada uno, deterministas):
 - GET /v1/lecturas  header Link rel="next".
 - GET /v1/inestable falla=N, clave=K: 503 las primeras N veces por clave.
 - GET /v1/limitado  429 con Retry-After una vez de cada dos.
-- POST|PUT /v1/reportes/{nombre}  receptor de los sinks (Bearer): guarda cada lote.
-                    falla=N: 503 las primeras N veces por nombre (-1: siempre); rechazo=1: 422.
-- GET /v1/reportes/{nombre}       lo recibido: {"lotes": [...], "registros": [...]}.
-- POST /v1/reset    reinicia los contadores y los reportes.
+- POST /v1/reset    reinicia los contadores.
 
 Uso: uvicorn mock_api.app:create_app_from_env --factory --port 8000
 """
@@ -19,7 +16,7 @@ Uso: uvicorn mock_api.app:create_app_from_env --factory --port 8000
 from __future__ import annotations
 
 import os
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import date, timedelta
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
@@ -45,7 +42,6 @@ _LECTURAS = [{"sensor": f"s{i % 4}", "valor": i * 0.1} for i in range(N)]
 def create_app(api_key: str, token: str) -> FastAPI:
     app = FastAPI(title="caudal mock API")
     counters: Counter[str] = Counter()
-    reportes: defaultdict[str, list[dict]] = defaultdict(list)
 
     def _check_token(authorization: str | None) -> None:
         if authorization != f"Bearer {token}":
@@ -58,41 +54,7 @@ def create_app(api_key: str, token: str) -> FastAPI:
     @app.post("/v1/reset")
     def reset():
         counters.clear()
-        reportes.clear()
         return {"status": "ok"}
-
-    @app.api_route("/v1/reportes/{nombre}", methods=["POST", "PUT"], status_code=201)
-    async def recibir(
-        nombre: str,
-        request: Request,
-        falla: int = 0,
-        rechazo: int = 0,
-        authorization: str | None = Header(default=None),
-        x_ducto_run_id: str | None = Header(default=None),
-        x_ducto_batch: str | None = Header(default=None),
-    ):
-        _check_token(authorization)
-        counters[f"reportes:{nombre}"] += 1
-        if falla < 0 or counters[f"reportes:{nombre}"] <= falla:
-            raise HTTPException(503, "receptor no disponible")
-        if rechazo:
-            raise HTTPException(422, "lote rechazado")
-        body = await request.json()
-        registros = (
-            body
-            if isinstance(body, list)
-            else next((v for v in body.values() if isinstance(v, list)), [])
-        )
-        reportes[nombre].append(
-            {"run_id": x_ducto_run_id, "batch": x_ducto_batch, "registros": registros}
-        )
-        return {"recibidos": len(registros)}
-
-    @app.get("/v1/reportes/{nombre}")
-    def reportes_recibidos(nombre: str, authorization: str | None = Header(default=None)):
-        _check_token(authorization)
-        lotes = reportes.get(nombre, [])
-        return {"lotes": lotes, "registros": [r for lote in lotes for r in lote["registros"]]}
 
     @app.get("/v1/precios")
     def precios(
