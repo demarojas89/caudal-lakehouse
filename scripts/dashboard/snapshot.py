@@ -102,34 +102,14 @@ CONSULTAS: dict[str, str] = {
     "corridas": """
         select run_id, kind, name, started_at, finished_at, status, rows, units, error
         from lake.{meta}.runs
+        where kind = 'source'
         order by started_at desc, run_id desc
         limit 500""",
-    # Un renglón por sink que corrió alguna vez o tiene lotes; sin payloads.
-    "dead_letter": """
-        with dl as (
-            select sink, count(*)::bigint as lotes, sum(rows)::bigint as filas,
-                max(created_at) as ultimo
-            from lake.{meta}.dead_letter group by sink
-        ),
-        sinks as (
-            select name as sink from lake.{meta}.runs where kind = 'sink'
-            union select sink from dl
-        )
-        select s.sink, coalesce(dl.lotes, 0)::bigint as lotes,
-            coalesce(dl.filas, 0)::bigint as filas, dl.ultimo
-        from sinks s left join dl using (sink)
-        order by s.sink""",
     "snapshot": """
         select $generado::timestamptz as generado_en,
             (select max(mes) from lake.gold.mart_produccion_cuenca) as ultimo_mes_produccion,
             (select max(mes) from lake.gold.fct_valorizacion_mensual)
                 as ultimo_mes_valorizacion""",
-}
-
-# Tablas que pueden no existir todavía: `dead_letter` aparece con el primer lote fallido.
-_SI_FALTA = {
-    "dead_letter": "select distinct name as sink, 0::bigint as lotes, 0::bigint as filas, "
-    "null::timestamptz as ultimo from lake.{meta}.runs where kind = 'sink' order by sink",
 }
 
 
@@ -145,15 +125,11 @@ def _no_vacia(tabla: pa.Table) -> pa.Table:
     return pa.Table.from_pylist([dict.fromkeys(tabla.schema.names)], schema=tabla.schema)
 
 
-def _consultar(
-    con: duckdb.DuckDBPyConnection, nombre: str, sql: str, generado: datetime, meta_ns: str
-):
+def _consultar(con: duckdb.DuckDBPyConnection, nombre: str, sql: str, generado: datetime):
     params = {"generado": generado} if "$generado" in sql else None
     try:
         return con.sql(sql, params=params).to_arrow_table()
     except duckdb.CatalogException as e:
-        if nombre in _SI_FALTA:
-            return con.sql(_SI_FALTA[nombre].replace("{meta}", meta_ns)).to_arrow_table()
         raise SnapshotError(f"{nombre}: {e}") from None
 
 
@@ -177,7 +153,7 @@ def exportar(
     # no queda nada que se pueda commitear junto con el snapshot.
     with tempfile.TemporaryDirectory(dir=destino.parent, prefix=".snapshot-") as tmp:
         for nombre, sql in CONSULTAS.items():
-            tabla = _consultar(con, nombre, sql.replace("{meta}", meta_ns), generado, meta_ns)
+            tabla = _consultar(con, nombre, sql.replace("{meta}", meta_ns), generado)
             if tabla.num_rows > max_filas:
                 raise SnapshotError(
                     f"{nombre}: {tabla.num_rows} filas, más que el máximo de {max_filas} "

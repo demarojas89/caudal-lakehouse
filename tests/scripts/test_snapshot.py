@@ -175,43 +175,16 @@ def test_corridas_ultimas_500(con, tmp_path):
     exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
     filas = leer(tmp_path, "corridas")
     assert len(filas) == 500
-    assert filas[0]["run_id"] == "r2"  # la más reciente primero
-
-
-def test_dead_letter_ausente_lista_los_sinks_en_cero(con, tmp_path):
-    exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
-    t = pq.read_table(tmp_path / "dead_letter.parquet")
-    assert t.schema.names == ["sink", "lotes", "filas", "ultimo"]
-    assert t.to_pylist() == [{"sink": "reporte", "lotes": 0, "filas": 0, "ultimo": None}]
+    assert filas[0]["run_id"] == "r1"  # la más reciente primero (r2 es de un sink: no va)
 
 
 def test_tabla_vacia_lleva_una_fila_de_nulos(con, tmp_path):
     # Evidence no puede leer un Parquet de fuente sin filas: el build estricto falla.
     con.execute("delete from lake.ducto_meta.runs")
     exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
-    for nombre in ("corridas", "dead_letter"):
-        t = pq.read_table(tmp_path / f"{nombre}.parquet")
-        assert t.num_rows == 1, nombre
-        assert all(v is None for v in t.to_pylist()[0].values()), nombre
-
-
-def test_dead_letter_sin_payload(con, tmp_path):
-    con.execute(
-        "create table lake.ducto_meta.dead_letter as select * from (values "
-        "('reporte', 'r2', 1, 50, 'HTTP 503', '[{\"secreto\": 1}]', "
-        "timestamptz '2026-12-03 11:00:00+00'), "
-        "('reporte', 'r2', 2, 30, 'HTTP 503', '[]', timestamptz '2026-12-03 11:00:01+00')) "
-        "t(sink, run_id, batch, rows, error, payload, created_at)"
-    )
-    con.execute(
-        "insert into lake.ducto_meta.dead_letter values "
-        "('otro', 'r3', 1, 5, 'HTTP 422', '[]', timestamptz '2026-12-03 12:00:00+00')"
-    )
-    exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
-    otro, fila = leer(tmp_path, "dead_letter")
-    assert (fila["sink"], fila["lotes"], fila["filas"]) == ("reporte", 2, 80)
-    assert (otro["sink"], otro["lotes"]) == ("otro", 1)
-    assert "payload" not in fila
+    t = pq.read_table(tmp_path / "corridas.parquet")
+    assert t.num_rows == 1
+    assert all(v is None for v in t.to_pylist()[0].values())
 
 
 def test_modelo_faltante_nombra_el_modelo_y_no_escribe(con, tmp_path):
@@ -241,3 +214,13 @@ def test_renovables_mensual(con, tmp_path):
     [fila] = leer(tmp_path, "renovables_mensual")
     assert (fila["sitio"], fila["tecnologia"], fila["dias_con_dato"]) == ("Rawson", "eólica", 2)
     assert (fila["radiacion_media_mj_m2"], fila["viento_100m_medio_kmh"]) == (30.75, 31.0)
+
+
+def test_corridas_excluye_las_de_sinks(con, tmp_path):
+    exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
+    assert {f["kind"] for f in leer(tmp_path, "corridas")} == {"source"}
+
+
+def test_no_exporta_dead_letter(con, tmp_path):
+    exportar(con, tmp_path, "ducto_meta", generado=GENERADO)
+    assert not (tmp_path / "dead_letter.parquet").exists()
