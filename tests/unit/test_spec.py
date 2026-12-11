@@ -100,3 +100,23 @@ def test_yaml_invalido(tmp_path):
 def test_json_schema_al_dia():
     actual = json.loads((REPO / "schemas" / "ducto.schema.json").read_text(encoding="utf-8"))
     assert actual == build_json_schema()
+
+
+# --- sinks retirados (2026-12-10) ---------------------------------------------------------
+
+
+def test_carpeta_de_sinks_retirada_es_error(tmp_path):
+    root = proyecto(tmp_path)
+    escribir(root, "sinks/x.yaml", "kind: sink\nname: x\n")
+    with pytest.raises(SpecError, match="los sinks se retiraron"):
+        load_project(root)
+
+
+def test_carpeta_de_sinks_vacia_no_molesta(tmp_path):
+    root = proyecto(tmp_path)
+    (root / "pipelines" / "sinks").mkdir()
+    assert set(load_project(root).sources) == {"s1"}
+
+
+def test_project_no_tiene_sinks(tmp_path):
+    assert not hasattr(load_project(proyecto(tmp_path)), "sinks")

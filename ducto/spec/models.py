@@ -229,67 +229,9 @@ class RestSource(_Model):
         return self
 
 
-# --- sinks ---------------------------------------------------------------------------------
-
-
-class FilterAll(_Model):
-    """Publica el modelo entero."""
-
-    type: Literal["all"] = "all"
-
-
-class FilterLatest(_Model):
-    """Publica solo el último período con datos: las filas con `max(field)`."""
-
-    type: Literal["latest"]
-    field: str
-
-
-SinkFilter = Annotated[FilterAll | FilterLatest, Field(discriminator="type")]
-
-
-class _SinkBase(_Model):
-    kind: Literal["sink"]
-    name: Name
-    connection: Name
-    model: TableName
-    filter: SinkFilter = FilterAll()
-    # Assets que disparan el sink (siempre por Assets, nunca por cron). Vacío: el modelo.
-    depends_on: list[TableName] = []
-
-    @property
-    def triggers(self) -> list[str]:
-        return list(self.depends_on) or [self.model]
-
-
-class SinkRequest(_Model):
-    method: Literal["POST", "PUT"] = "POST"
-    path: str
-    params: dict[str, str] = {}
-
-
-class RestSink(_SinkBase):
-    """Publica un modelo gold en una API REST, en lotes, con dead letter."""
-
-    type: Literal["rest_api"]
-    request: SinkRequest
-    batch_size: int = Field(500, gt=0)
-    records_key: str | None = None  # None: el cuerpo es un arreglo JSON
-    fields: dict[str, str] | None = None  # {campo_destino: columna_origen}
-
-
-class FileSink(_SinkBase):
-    """Escribe un modelo gold como Parquet o CSV en un bucket, particionado por fecha de corrida."""
-
-    type: Literal["file"]
-    format: Literal["parquet", "csv"] = "parquet"
-
-
 # Un tipo nuevo se registra acá.
 CONNECTION_TYPES: dict[str, type[_Model]] = {"s3": S3Connection, "rest_api": RestConnection}
 SOURCE_TYPES: dict[str, type[_Model]] = {"file": FileSource, "rest_api": RestSource}
-SINK_TYPES: dict[str, type[_Model]] = {"rest_api": RestSink, "file": FileSink}
 
 Connection = S3Connection | RestConnection
 Source = FileSource | RestSource
-Sink = RestSink | FileSink

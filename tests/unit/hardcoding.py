@@ -12,7 +12,6 @@ _PATTERNS = [
     re.compile(r"\b[a-z0-9][a-z0-9.-]*:\d{2,5}\b"),
     re.compile(r"s3://"),
     re.compile(r"\blanding-drop\b"),
-    re.compile(r"\bpartner-exports\b"),
     re.compile(r"^(/home/|/mnt/|/tmp/|[A-Za-z]:\\)"),
 ]
 

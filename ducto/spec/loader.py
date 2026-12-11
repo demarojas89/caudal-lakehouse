@@ -13,10 +13,8 @@ from ducto.errors import SpecError
 from ducto.secrets import check_placeholders
 from ducto.spec.models import (
     CONNECTION_TYPES,
-    SINK_TYPES,
     SOURCE_TYPES,
     Connection,
-    Sink,
     Source,
 )
 
@@ -25,7 +23,6 @@ PIPELINES_DIR = "pipelines"
 _FOLDERS = {
     "connections": ("connection", CONNECTION_TYPES),
     "sources": ("source", SOURCE_TYPES),
-    "sinks": ("sink", SINK_TYPES),
 }
 # tipo de recurso → tipo de conexión que necesita
 _CONNECTION_FOR = {"file": "s3", "rest_api": "rest_api"}
@@ -36,7 +33,6 @@ class Project:
     root: Path
     connections: dict[str, Connection] = field(default_factory=dict)
     sources: dict[str, Source] = field(default_factory=dict)
-    sinks: dict[str, Sink] = field(default_factory=dict)
 
 
 def _strings(value: Any):
@@ -60,6 +56,11 @@ def load_project(project_dir: Path) -> Project:
     problems: list[str] = []
     invalid_names: set[str] = set()  # recursos con nombre pero inválidos: no se re-reportan
     seen: dict[tuple[str, str], str] = {}
+
+    if any((root / PIPELINES_DIR / "sinks").glob("*.yaml")):
+        problems.append(
+            f"{PIPELINES_DIR}/sinks/: los sinks se retiraron (2026-12-10); borrá esta carpeta"
+        )
 
     for folder, (kind, types) in _FOLDERS.items():
         for path in sorted((root / PIPELINES_DIR / folder).glob("*.yaml")):
@@ -104,23 +105,21 @@ def load_project(project_dir: Path) -> Project:
             target = {
                 "connection": project.connections,
                 "source": project.sources,
-                "sink": project.sinks,
             }[kind]
             target[resource.name] = resource
 
-    for kind, resources in (("source", project.sources), ("sink", project.sinks)):
-        for name, res in resources.items():
-            if res.connection in invalid_names:
-                continue
-            conn = project.connections.get(res.connection)
-            rel = seen[kind, name]
-            needed = _CONNECTION_FOR[res.type]
-            if conn is None:
-                problems.append(f"{rel}: connection: no existe la conexión {res.connection!r}")
-            elif conn.type != needed:
-                problems.append(
-                    f"{rel}: connection: un {kind} {res.type} necesita una conexión {needed}"
-                )
+    for name, res in project.sources.items():
+        if res.connection in invalid_names:
+            continue
+        conn = project.connections.get(res.connection)
+        rel = seen["source", name]
+        needed = _CONNECTION_FOR[res.type]
+        if conn is None:
+            problems.append(f"{rel}: connection: no existe la conexión {res.connection!r}")
+        elif conn.type != needed:
+            problems.append(
+                f"{rel}: connection: un source {res.type} necesita una conexión {needed}"
+            )
 
     if problems:
         raise SpecError(problems)

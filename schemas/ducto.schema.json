@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ducto: connection | source | sink",
+  "title": "ducto: connection | source",
   "$defs": {
     "AuthApiKey": {
       "additionalProperties": false,
@@ -159,85 +159,6 @@
       "title": "CursorPagination",
       "type": "object"
     },
-    "FileSink": {
-      "additionalProperties": false,
-      "description": "Escribe un modelo gold como Parquet o CSV en un bucket, particionado por fecha de corrida.",
-      "properties": {
-        "kind": {
-          "const": "sink",
-          "title": "Kind",
-          "type": "string"
-        },
-        "name": {
-          "pattern": "^[a-z][a-z0-9_]*$",
-          "title": "Name",
-          "type": "string"
-        },
-        "connection": {
-          "pattern": "^[a-z][a-z0-9_]*$",
-          "title": "Connection",
-          "type": "string"
-        },
-        "model": {
-          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
-          "title": "Model",
-          "type": "string"
-        },
-        "filter": {
-          "default": {
-            "type": "all"
-          },
-          "discriminator": {
-            "mapping": {
-              "all": "#/$defs/FilterAll",
-              "latest": "#/$defs/FilterLatest"
-            },
-            "propertyName": "type"
-          },
-          "oneOf": [
-            {
-              "$ref": "#/$defs/FilterAll"
-            },
-            {
-              "$ref": "#/$defs/FilterLatest"
-            }
-          ],
-          "title": "Filter"
-        },
-        "depends_on": {
-          "default": [],
-          "items": {
-            "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
-            "type": "string"
-          },
-          "title": "Depends On",
-          "type": "array"
-        },
-        "type": {
-          "const": "file",
-          "title": "Type",
-          "type": "string"
-        },
-        "format": {
-          "default": "parquet",
-          "enum": [
-            "parquet",
-            "csv"
-          ],
-          "title": "Format",
-          "type": "string"
-        }
-      },
-      "required": [
-        "kind",
-        "name",
-        "connection",
-        "model",
-        "type"
-      ],
-      "title": "FileSink",
-      "type": "object"
-    },
     "FileSource": {
       "additionalProperties": false,
       "description": "Archivos CSV/JSON/JSONL de un bucket, por patrón glob.",
@@ -329,41 +250,6 @@
         "target"
       ],
       "title": "FileSource",
-      "type": "object"
-    },
-    "FilterAll": {
-      "additionalProperties": false,
-      "description": "Publica el modelo entero.",
-      "properties": {
-        "type": {
-          "const": "all",
-          "default": "all",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "title": "FilterAll",
-      "type": "object"
-    },
-    "FilterLatest": {
-      "additionalProperties": false,
-      "description": "Publica solo el último período con datos: las filas con `max(field)`.",
-      "properties": {
-        "type": {
-          "const": "latest",
-          "title": "Type",
-          "type": "string"
-        },
-        "field": {
-          "title": "Field",
-          "type": "string"
-        }
-      },
-      "required": [
-        "type",
-        "field"
-      ],
-      "title": "FilterLatest",
       "type": "object"
     },
     "Incremental": {
@@ -607,113 +493,6 @@
       "title": "RestRequest",
       "type": "object"
     },
-    "RestSink": {
-      "additionalProperties": false,
-      "description": "Publica un modelo gold en una API REST, en lotes, con dead letter.",
-      "properties": {
-        "kind": {
-          "const": "sink",
-          "title": "Kind",
-          "type": "string"
-        },
-        "name": {
-          "pattern": "^[a-z][a-z0-9_]*$",
-          "title": "Name",
-          "type": "string"
-        },
-        "connection": {
-          "pattern": "^[a-z][a-z0-9_]*$",
-          "title": "Connection",
-          "type": "string"
-        },
-        "model": {
-          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
-          "title": "Model",
-          "type": "string"
-        },
-        "filter": {
-          "default": {
-            "type": "all"
-          },
-          "discriminator": {
-            "mapping": {
-              "all": "#/$defs/FilterAll",
-              "latest": "#/$defs/FilterLatest"
-            },
-            "propertyName": "type"
-          },
-          "oneOf": [
-            {
-              "$ref": "#/$defs/FilterAll"
-            },
-            {
-              "$ref": "#/$defs/FilterLatest"
-            }
-          ],
-          "title": "Filter"
-        },
-        "depends_on": {
-          "default": [],
-          "items": {
-            "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
-            "type": "string"
-          },
-          "title": "Depends On",
-          "type": "array"
-        },
-        "type": {
-          "const": "rest_api",
-          "title": "Type",
-          "type": "string"
-        },
-        "request": {
-          "$ref": "#/$defs/SinkRequest"
-        },
-        "batch_size": {
-          "default": 500,
-          "exclusiveMinimum": 0,
-          "title": "Batch Size",
-          "type": "integer"
-        },
-        "records_key": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Records Key"
-        },
-        "fields": {
-          "anyOf": [
-            {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Fields"
-        }
-      },
-      "required": [
-        "kind",
-        "name",
-        "connection",
-        "model",
-        "type",
-        "request"
-      ],
-      "title": "RestSink",
-      "type": "object"
-    },
     "RestSource": {
       "additionalProperties": false,
       "description": "Registros de una API REST (GET), paginados, con carga incremental opcional.",
@@ -894,37 +673,6 @@
       "title": "S3Connection",
       "type": "object"
     },
-    "SinkRequest": {
-      "additionalProperties": false,
-      "properties": {
-        "method": {
-          "default": "POST",
-          "enum": [
-            "POST",
-            "PUT"
-          ],
-          "title": "Method",
-          "type": "string"
-        },
-        "path": {
-          "title": "Path",
-          "type": "string"
-        },
-        "params": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "default": {},
-          "title": "Params",
-          "type": "object"
-        }
-      },
-      "required": [
-        "path"
-      ],
-      "title": "SinkRequest",
-      "type": "object"
-    },
     "Target": {
       "additionalProperties": false,
       "properties": {
@@ -953,12 +701,6 @@
     },
     {
       "$ref": "#/$defs/RestSource"
-    },
-    {
-      "$ref": "#/$defs/RestSink"
-    },
-    {
-      "$ref": "#/$defs/FileSink"
     }
   ]
 }

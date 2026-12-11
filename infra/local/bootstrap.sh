@@ -27,7 +27,7 @@ for var in S3_ACCESS_KEY S3_SECRET_KEY S3_ENDPOINT S3_REGION ICEBERG_CATALOG_URI
   fi
 done
 
-BUCKETS=(landing landing-drop warehouse partner-exports)
+BUCKETS=(landing landing-drop warehouse)
 NAMESPACES=(bronze silver gold ducto_meta)
 WAREHOUSE_BUCKET=warehouse
 LAKEKEEPER_URL="${ICEBERG_CATALOG_URI%/catalog}"

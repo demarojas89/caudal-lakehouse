@@ -1,7 +1,0 @@
-# yaml-language-server: $schema=../../schemas/ducto.schema.json
-# Bucket donde se dejan los archivos para partners (spec 7.3).
-kind: connection
-name: partner_exports
-type: s3
-bucket: partner-exports
-prefix: valorizacion/

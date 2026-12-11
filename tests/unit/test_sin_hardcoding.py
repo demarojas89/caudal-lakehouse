@@ -16,7 +16,6 @@ DUCTO = Path(__file__).resolve().parents[2] / "ducto"
         '"minio:9000"',
         '"s3://landing/x"',
         '"landing-drop"',
-        '"partner-exports"',
         '"/home/david/x"',
         '"/mnt/c/x"',
     ],

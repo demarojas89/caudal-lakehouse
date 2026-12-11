@@ -99,7 +99,7 @@ En Airflow la cadena es automática: cada source tiene su DAG (`ducto__source__<
 
 ## Agregar una fuente o un destino
 
-Un YAML en `pipelines/sources/` o en `pipelines/sinks/` y listo: ver las guías [Agregar una fuente](docs/guias/agregar-una-fuente.md) y [Agregar un destino](docs/guias/agregar-un-destino.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
+Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente](docs/guias/agregar-una-fuente.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
 
 ## Estructura
 

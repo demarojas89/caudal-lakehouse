@@ -44,8 +44,8 @@ def test_readme_dibuja_la_arquitectura_con_mermaid():
     assert "┌" not in texto and "─►" not in texto
 
 
-GUIAS = {"agregar-una-fuente.md": 2, "agregar-un-destino.md": 2}
-CARPETA_POR_KIND = {"connection": "connections", "source": "sources", "sink": "sinks"}
+GUIAS = {"agregar-una-fuente.md": 2}
+CARPETA_POR_KIND = {"connection": "connections", "source": "sources"}
 
 
 @pytest.mark.parametrize("guia,minimo", GUIAS.items())
@@ -66,7 +66,7 @@ def test_yaml_de_las_guias_valida(guia, minimo, tmp_path):
         nuevos.append(doc["name"])
     proyecto = load_project(tmp_path)
     for nombre in nuevos:
-        assert nombre in {**proyecto.connections, **proyecto.sources, **proyecto.sinks}
+        assert nombre in {**proyecto.connections, **proyecto.sources}
 
 
 def test_readme_cubre_los_tres_sistemas():

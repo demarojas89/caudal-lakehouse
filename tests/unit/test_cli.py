@@ -117,7 +117,7 @@ def test_state_key_solo_sources():
     from ducto.errors import SpecError
     from ducto.spec import load_project
 
-    project = load_project(REPO)  # todavía tiene pipelines/sinks/: no importa
+    project = load_project(REPO)
     assert state_key(project, "energia_produccion_pozos") == "energia_produccion_pozos"
     with pytest.raises(
         SpecError,

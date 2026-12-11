@@ -60,7 +60,7 @@ En `ducto`, un YAML que describe de dónde se trae un dato (API o archivos), có
 
 ## Sink
 
-En `ducto`, un YAML que describe adónde se manda una tabla gold: una API (`rest_api`) o un archivo Parquet o CSV en un bucket (`file`). Ver `pipelines/sinks/`.
+En `ducto`, un YAML que describe adónde se manda una tabla gold: una API (`rest_api`) o un archivo Parquet o CSV en un bucket (`file`).
 
 ## Conexión
 

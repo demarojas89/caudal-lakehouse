@@ -37,7 +37,7 @@ bash scripts/dev/levantar.sh
 Hace cuatro cosas, y se puede correr las veces que haga falta:
 
 1. **Compose local** (`infra/local/docker-compose.yml`): MinIO en los puertos 9000 y 9001, Lakekeeper en el 8181 con su Postgres, y la API simulada en el 8090. Espera a que los cuatro estén `healthy`.
-2. **Bootstrap** (`infra/local/bootstrap.sh`): crea los buckets (`landing`, `landing-drop`, `warehouse`, `partner-exports`), el warehouse `lake` en Lakekeeper y los namespaces `bronze`, `silver`, `gold` y `ducto_meta`. Si ya existen, no los toca.
+2. **Bootstrap** (`infra/local/bootstrap.sh`): crea los buckets (`landing`, `landing-drop`, `warehouse`), el warehouse `lake` en Lakekeeper y los namespaces `bronze`, `silver`, `gold` y `ducto_meta`. Si ya existen, no los toca.
 3. **Preparar Airflow** (`scripts/orquestacion/preparar.sh`): copia `ducto`, sus dependencias, `pipelines/`, `profiles/` y `transform/` a `orchestration/include/caudal/`.
 4. **Airflow** con Astro CLI: `astro dev start`, o `restart` si ya estaba corriendo. La UI queda en la URL que imprime Astro (http://localhost:8080).
 

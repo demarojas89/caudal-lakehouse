@@ -33,7 +33,6 @@ Para poner las manos en el proyecto:
 |---|---|
 | [Levantar y testear](guias/levantar-y-testear.md) | Ubuntu, macOS o WSL2: preparar la máquina, levantar todo, cargar los datos, mirarlos, correr los tests y resolver problemas comunes |
 | [Agregar una fuente](guias/agregar-una-fuente.md) | Una fuente nueva con dos archivos YAML, sin Python |
-| [Agregar un destino](guias/agregar-un-destino.md) | Un sink nuevo (archivo o API) con dos archivos YAML |
 
 ## Registro histórico
 
