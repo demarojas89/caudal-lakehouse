@@ -35,7 +35,7 @@ def pipeline(test_project, test_ns, namespaces, catalog):
         assert r.status == "success", r.error
 
     def build():
-        # El namespace de prueba solo tiene producción: fuera la EIA y el BCRA.
+        # El namespace de prueba solo tiene producción: fuera la EIA, el BCRA y el clima.
         return run_dbt(
             "build",
             "--select",
@@ -43,6 +43,7 @@ def pipeline(test_project, test_ns, namespaces, catalog):
             "--exclude",
             "tag:eia+",
             "cotizaciones_diarias",
+            "clima_renovables_diario+",
             vars=dbt_vars,
         )
 
