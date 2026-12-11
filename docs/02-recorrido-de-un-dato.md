@@ -22,7 +22,7 @@ sequenceDiagram
     participant DBT as dbt + DuckDB
     participant S as silver
     participant G as gold
-    participant C as dashboard y sinks
+    participant C as dashboard
 
     SE->>DR: CSV anual (script de descarga)
     D->>DR: ¿archivos nuevos o con otro ETag?
@@ -31,7 +31,7 @@ sequenceDiagram
     DBT->>B: filas ingeridas desde la última corrida
     DBT->>S: tipa, deja la última versión y hace merge
     DBT->>G: convierte unidades y valoriza
-    C->>G: leen las tablas gold
+    C->>G: lee las tablas gold (snapshot)
 ```
 
 ## 1. El archivo llega a `landing-drop`
@@ -128,10 +128,9 @@ Este pozo es petrolífero: el 98,5 % de su valor es petróleo. Si faltara el pre
 
 El pozo se describe en `dim_pozo` (sigla, operadora, yacimiento, cuenca, formación, profundidad de 5.930 m, y las banderas `es_vaca_muerta` y `es_no_convencional`, las dos verdaderas) y la operadora en `dim_empresa` (`YPF` → `YPF S.A.`). Los marts suman nuestra fila a sus agregados. Por ejemplo, en `mart_produccion_cuenca` es una de las 1.542 que suman los 1.385.024,6 m³ de petróleo no convencional de Vaca Muerta en la cuenca Neuquina en junio de 2023: este pozo aporta el 0,27 %. Las tablas gold se describen en [Modelo de datos](04-modelo-de-datos.md).
 
-## 6. Consumidores: dashboard y sinks
+## 6. Consumidor: el dashboard
 
-- **Dashboard:** el script `scripts/dashboard/snapshot.py` agrega gold por cuenca, operadora y mes y lo guarda como Parquet en `dashboard/sources/caudal/data/`. Ese snapshot se commitea a mano y Evidence lo publica. La [página de valorización](https://demarojas89.github.io/caudal-lakehouse/valorizacion/) muestra nuestra fila dentro del total de la cuenca Neuquina. El snapshot publicado es del 2026-12-03, anterior a la recarga del 2026-12-04, así que sus totales pueden diferir un poco de los de esta página.
-- **Sinks:** `export_valorizacion_partner` deja el último mes de `fct_valorizacion_mensual` en un Parquet en el bucket `partner-exports`, y `reporte_mensual_operadoras` manda por POST el último mes de `mart_produccion_operadora` a la API del partner. Siempre "el último mes": en esta carga es diciembre de 2023 (incompleto: 5.894 filas contra 81.543 de noviembre), no junio, así que nuestra fila no sale por los sinks.
+El script `scripts/dashboard/snapshot.py` agrega gold por cuenca, operadora y mes y lo guarda como Parquet en `dashboard/sources/caudal/data/`. Ese snapshot se commitea a mano y Evidence lo publica. La [página de valorización](https://demarojas89.github.io/caudal-lakehouse/valorizacion/) muestra nuestra fila dentro del total de la cuenca Neuquina. El snapshot publicado es del 2026-12-03, anterior a la recarga del 2026-12-04, así que sus totales pueden diferir un poco de los de esta página.
 
 ## Cuando la fuente corrige un dato
 
@@ -149,4 +148,3 @@ Bronze guarda la historia completa; silver y gold, la verdad vigente. Este pozo 
 - Por qué bronze guarda texto y el tipado se hace en silver: [decisión 5](06-decisiones-clave.md#5-bronze-como-texto).
 - Por qué landing guarda el archivo original: [decisión 6](06-decisiones-clave.md#6-landing-guarda-el-original).
 - Por qué dbt escribe Iceberg con una materialización propia: [decisión 4](06-decisiones-clave.md#4-dbt-escribe-iceberg-directo).
-- Por qué los sinks publican solo lo que cambió: [decisión 9](06-decisiones-clave.md#9-sinks-por-assets-con-huella).

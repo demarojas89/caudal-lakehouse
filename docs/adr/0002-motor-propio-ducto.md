@@ -1,6 +1,6 @@
 # ADR-002 — Motor de ingesta y egreso propio (`ducto`)
 
-- **Estado:** aceptado
+- **Estado:** aceptado; modificado el 2026-12-10: el egreso (sinks) se retiró y `ducto` es solo de ingesta, con `connection` y `source` (ver [ADR-006](0006-sinks-por-assets-y-huella.md))
 - **Fecha:** 2026-12-02 (diseño), implementado en las fases 2, 3 y 6
 - **Referencias:** [diseño, secciones 4.1, 6 y 6.3](../superpowers/specs/2026-12-02-caudal-lakehouse-design.md), [notas de la Fase 2](notas-fase2.md), [Fase 3](notas-fase3.md), [Fase 6](notas-fase6.md)
 

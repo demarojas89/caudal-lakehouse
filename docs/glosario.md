@@ -36,7 +36,7 @@ La librería de Python para leer y escribir tablas Iceberg. `ducto` la usa para 
 
 ## DuckDB
 
-Un motor SQL que corre dentro del proceso (sin servidor), muy rápido sobre Parquet y con soporte para Iceberg. Lo usan dbt (para transformar) y los sinks de `ducto` (para leer gold).
+Un motor SQL que corre dentro del proceso (sin servidor), muy rápido sobre Parquet y con soporte para Iceberg. Lo usan dbt (para transformar) y el snapshot del dashboard (para leer gold).
 
 ## dbt
 
@@ -52,19 +52,15 @@ Un modelo incremental procesa solo lo nuevo en lugar de reconstruir toda la tabl
 
 ## Contrato
 
-En dbt, la declaración de las columnas y sus tipos que un modelo **promete**. Si el SQL devuelve otra cosa, el build falla antes de escribir. Los modelos gold tienen contrato porque otros (dashboard y sinks) dependen de ellos.
+En dbt, la declaración de las columnas y sus tipos que un modelo **promete**. Si el SQL devuelve otra cosa, el build falla antes de escribir. Los modelos gold tienen contrato porque el dashboard depende de ellos.
 
 ## Source
 
 En `ducto`, un YAML que describe de dónde se trae un dato (API o archivos), cómo se recorre y a qué tabla de bronze va. Ver `pipelines/sources/`.
 
-## Sink
-
-En `ducto`, un YAML que describe adónde se manda una tabla gold: una API (`rest_api`) o un archivo Parquet o CSV en un bucket (`file`).
-
 ## Conexión
 
-En `ducto`, un YAML con **dónde** está un sistema (URL o bucket) y **cómo** autenticarse. Sources y sinks la nombran; los secretos se referencian como `${secret:NOMBRE}` y nunca van en el YAML.
+En `ducto`, un YAML con **dónde** está un sistema (URL o bucket) y **cómo** autenticarse. Los sources la nombran; los secretos se referencian como `${secret:NOMBRE}` y nunca van en el YAML.
 
 ## Perfil
 
@@ -78,25 +74,13 @@ Lo que `ducto` recuerda de cada source para la próxima corrida: hasta qué fech
 
 Un identificador que S3 le da a cada versión de un archivo: si el contenido cambia, cambia el ETag. El conector `file` lo usa para saber si un archivo ya se cargó o si se republicó con correcciones.
 
-## Dead letter
-
-El lugar donde quedan los lotes que un sink no pudo entregar después de los reintentos: la tabla `ducto_meta.dead_letter`. Así un error no se pierde ni frena el resto de la publicación.
-
-## Huella
-
-Un resumen (cantidad de filas más un hash del contenido y de la configuración) de lo que un sink publicaría. Si es igual a la de la última publicación, la corrida queda `skipped` y no se manda nada repetido.
-
-## At-least-once
-
-"Al menos una vez": la garantía de entrega de los sinks. Ningún lote se pierde, pero si algo falla a mitad de camino un lote puede llegar dos veces, así que el receptor tiene que tolerar duplicados.
-
 ## DAG
 
-En Airflow, un flujo de tareas con dependencias (*Directed Acyclic Graph*). Acá cada source y cada sink tiene su DAG, generado desde su YAML.
+En Airflow, un flujo de tareas con dependencias (*Directed Acyclic Graph*). Acá cada source tiene su DAG, generado desde su YAML.
 
 ## Asset
 
-En Airflow 3, un nombre que representa un dato (por ejemplo `bronze.energia__produccion_pozos`). Una tarea **publica** un evento sobre el Asset cuando lo actualiza, y los DAGs que lo tienen como `schedule` se disparan solos. Es lo que encadena ingesta, transformación y sinks.
+En Airflow 3, un nombre que representa un dato (por ejemplo `bronze.energia__produccion_pozos`). Una tarea **publica** un evento sobre el Asset cuando lo actualiza, y los DAGs que lo tienen como `schedule` se disparan solos. Es lo que encadena la ingesta con la transformación.
 
 ## Cosmos
 

@@ -1,8 +1,10 @@
 # ADR-006 — Sinks disparados por Assets, con huella para no republicar
 
-- **Estado:** aceptado
+- **Estado:** retirado (2026-12-10)
 - **Fecha:** 2026-12-03 (Fase 6)
 - **Referencias:** [diseño, secciones 6.3 y 7.3](../superpowers/specs/2026-12-02-caudal-lakehouse-design.md), [notas de la Fase 6](notas-fase6.md)
+
+> **Retirado el 2026-12-10.** Los sinks se quitaron del proyecto: termina en la capa gold y el dashboard, y el foco pasó a llevar el lakehouse a AWS con Terraform. Se borraron los sinks, la dead letter, la huella, `ducto run sink` y los DAGs de sink. Ver el [diseño de la migración](../superpowers/specs/2026-12-10-aws-athena-terraform-design.md). El resto de este ADR queda como registro de lo que se decidió.
 
 ## Contexto
 

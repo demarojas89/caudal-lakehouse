@@ -1,5 +1,7 @@
 # caudal-lakehouse — Documento de diseño
 
+> **Nota (2026-12-10):** el egreso (sinks) se retiró y el lakehouse migra a AWS (S3, Glue, Athena) con Terraform; ver [2026-12-10-aws-athena-terraform-design.md](2026-12-10-aws-athena-terraform-design.md).
+
 - **Fecha:** 2026-12-02
 - **Estado:** borrador para aprobación
 - **Siguiente paso:** plan de implementación (`docs/PLAN.md`)

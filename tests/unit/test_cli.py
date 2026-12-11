@@ -125,3 +125,9 @@ def test_state_key_solo_sources():
         r"disponibles: bcra_tipo_cambio_a3500",
     ):
         state_key(project, "reporte_mensual_operadoras")
+
+
+def test_ayuda_sin_egreso():
+    r = CliRunner().invoke(app, ["--help"])
+    assert r.exit_code == 0
+    assert "egreso" not in r.output and "sink" not in r.output

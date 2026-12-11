@@ -2,10 +2,10 @@
 
 Framework de datos de punta a punta, como proyecto de aprendizaje y portfolio. Caso de uso: **producción de petróleo y gas de Argentina valorizada en USD y ARS**.
 
-- **Ingesta y egreso declarativos en YAML** con un motor propio, `ducto`: conexiones, sources y sinks se describen en `pipelines/` y el motor hace el resto (paginación, incremental, reintentos, estado, dead letter).
+- **Ingesta declarativa en YAML** con un motor propio, `ducto`: conexiones y sources se describen en `pipelines/` y el motor hace el resto (paginación, incremental, reintentos, estado).
 - **Lakehouse Iceberg** sobre almacenamiento S3 (MinIO local) con catálogo REST (Lakekeeper).
 - **Transformaciones dbt + DuckDB** que leen y escriben Iceberg (silver → gold), con tests y contratos.
-- **Orquestación Airflow 3** (Astro CLI): un DAG por source y por sink, generados desde los YAML y encadenados por Assets.
+- **Orquestación Airflow 3** (Astro CLI): un DAG por source, generado desde su YAML, y dbt encadenado por Assets.
 - **Dashboard Evidence** publicado en GitHub Pages desde un snapshot agregado de gold: **[demarojas89.github.io/caudal-lakehouse](https://demarojas89.github.io/caudal-lakehouse/)**.
 
 ```mermaid
@@ -23,25 +23,19 @@ flowchart LR
         silver[("silver<br/>tipado")]
         gold[("gold<br/>dims, hechos, marts")]
     end
-    egreso["ducto<br/>(sinks)"]
-    partner["API partner"]
-    parquet["Parquet para partners"]
     dashboard["snapshot → Evidence<br/>(GitHub Pages)"]
 
     sen & bcra & eia & om --> ingesta --> landing --> bronze
     bronze -- dbt --> silver -- dbt --> gold
-    gold --> egreso
-    egreso --> partner
-    egreso --> parquet
     gold --> dashboard
 ```
 
-En Airflow la cadena se arma sola con Assets: cada carga nueva en bronze dispara la transformación, y cada tabla gold actualizada dispara los sinks que la usan.
+En Airflow la cadena se arma sola con Assets: cada carga nueva en bronze dispara la transformación, que publica un Asset por tabla gold.
 
 ```mermaid
 flowchart LR
     source["DAG por source<br/>ducto__source__*"] -- "Asset bronze.*" --> transform["caudal_transform<br/>(dbt con Cosmos)"]
-    transform -- "Assets gold.*" --> sink["DAG por sink<br/>ducto__sink__*"]
+    transform -- "Assets gold.*" --> gold[("gold")]
 ```
 
 ## Requisitos
@@ -80,7 +74,7 @@ MinIO, Lakekeeper y la API simulada viven en un compose **separado** del de Astr
 
 ## De punta a punta, a mano
 
-Con el `.env` cargado (`set -a && . ./.env && set +a`). **Sin `EIA_API_KEY`:** saltear los dos `eia_*` y `export_valorizacion_partner`, y agregar `--exclude tag:eia+` al `dbt build`.
+Con el `.env` cargado (`set -a && . ./.env && set +a`). **Sin `EIA_API_KEY`:** saltear los dos `eia_*` y agregar `--exclude tag:eia+` al `dbt build`.
 
 ```bash
 uv run python -m scripts.energia.descargar_produccion --desde 2018   # CSV de producción a s3://landing-drop
@@ -89,15 +83,13 @@ uv run ducto run source bcra_tipo_cambio_a3500
 uv run ducto run source eia_brent_spot
 uv run ducto run source eia_henry_hub_spot
 uv run dbt build --project-dir transform --profiles-dir transform    # silver + gold
-uv run ducto run sink reporte_mensual_operadoras                     # POST a la API simulada
-uv run ducto run sink export_valorizacion_partner                    # Parquet a s3://partner-exports
 uv run python -m scripts.dashboard.snapshot                          # snapshot para el dashboard
 cd dashboard && npm ci && npm run sources && npm run dev             # Evidence en local
 ```
 
-En Airflow la cadena es automática: cada source tiene su DAG (`ducto__source__<nombre>`, con el `schedule` del YAML), una carga nueva en bronze dispara `caudal_transform` (dbt con Cosmos) y los Assets `gold.*` disparan los DAGs de los sinks (`ducto__sink__<nombre>`).
+En Airflow la cadena es automática: cada source tiene su DAG (`ducto__source__<nombre>`, con el `schedule` del YAML), y una carga nueva en bronze dispara `caudal_transform` (dbt con Cosmos), que publica los Assets `gold.*`.
 
-## Agregar una fuente o un destino
+## Agregar una fuente
 
 Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente](docs/guias/agregar-una-fuente.md). Los YAML tienen JSON Schema (`schemas/ducto.schema.json`) para autocompletar en el editor.
 
@@ -105,13 +97,13 @@ Un YAML en `pipelines/sources/` y listo: ver la guía [Agregar una fuente](docs/
 
 | Carpeta | Qué hay |
 |---|---|
-| `ducto/` | El motor: spec Pydantic de los YAML, conectores (`file`, `rest_api`), sinks (`rest_api`, `file`), escritura de bronze con PyIceberg, lectura de gold con DuckDB, estado, corridas y dead letter en `ducto_meta`, CLI |
-| `pipelines/` | Conexiones, sources y sinks del caso de uso |
+| `ducto/` | El motor: spec Pydantic de los YAML, conectores (`file`, `rest_api`), escritura de bronze con PyIceberg, estado y corridas en `ducto_meta`, CLI |
+| `pipelines/` | Conexiones y sources del caso de uso |
 | `profiles/` | Perfiles de configuración `local` y `aws` (hosts, buckets y catálogo salen de acá, nunca del código) |
 | `transform/` | Proyecto dbt `caudal_transform` (silver y gold sobre Iceberg; target `ci` con fixtures) |
 | `orchestration/` | Proyecto Astro: DAGs generados desde `pipelines/` y dbt con Cosmos |
 | `dashboard/` | Proyecto Evidence y snapshot versionado ([README](dashboard/README.md)) |
-| `mock_api/` | API simulada: paginaciones `page`/`offset`/`cursor` y receptor de los sinks |
+| `mock_api/` | API simulada: paginaciones `page`/`offset`/`cursor` y autenticaciones, para los tests del conector `rest_api` |
 | `scripts/` | Utilidades fuera del framework: descarga de la producción, snapshot del dashboard, consola SQL, arranque |
 | `infra/local/` | Compose local (MinIO, Lakekeeper, API simulada) y bootstrap |
 | `tests/` | Unitarios e integración |
@@ -144,7 +136,7 @@ La CI (`.github/workflows/ci.yml`) corre en cada PR todo lo que no necesita infr
 
 ## Documentación
 
-**Para entender el proyecto, empezá por [docs/README.md](docs/README.md):** un recorrido de seis páginas (panorama, recorrido de un dato, lakehouse y medallion, modelo de datos, orquestación y decisiones clave), un glosario y guías para levantarlo, testearlo y agregar fuentes o destinos.
+**Para entender el proyecto, empezá por [docs/README.md](docs/README.md):** un recorrido de seis páginas (panorama, recorrido de un dato, lakehouse y medallion, modelo de datos, orquestación y decisiones clave), un glosario y guías para levantarlo, testearlo y agregar fuentes.
 
 - Decisiones: [docs/adr/README.md](docs/adr/README.md) (ADRs y notas de cada fase)
 - Roadmap: [docs/PLAN.md](docs/PLAN.md)

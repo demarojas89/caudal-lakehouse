@@ -17,5 +17,5 @@ El dashboard tiene que ser público y sin servidor. GitHub Pages no llega al lak
 ## Consecuencias
 
 - El sitio muestra el estado al momento del último snapshot, no en vivo.
-- Nada a nivel pozo×mes ni payloads del dead letter se publica (tope de 50 000 filas por tabla).
+- Nada a nivel pozo×mes se publica (tope de 50 000 filas por tabla).
 - La plantilla oficial de Evidence migró a otro CLI en 2026; si el paquete clásico se abandona, las páginas (Markdown + SQL) se migran.

@@ -1,12 +1,12 @@
 # CLAUDE.md — caudal-lakehouse
 
-Proyecto personal de **aprendizaje y portfolio**: framework de datos de punta a punta. Ingesta y egreso **declarativos en YAML** con un motor propio (`ducto`); lakehouse **Iceberg** (MinIO + Lakekeeper); transformaciones **dbt + DuckDB**; orquestación **Airflow 3 vía Astro CLI**; dashboard **Evidence** en GitHub Pages. Caso de uso: producción de petróleo y gas de Argentina valorizada en USD/ARS. Nube futura: AWS.
+Proyecto personal de **aprendizaje y portfolio**: framework de datos de punta a punta. Ingesta **declarativa en YAML** con un motor propio (`ducto`); lakehouse **Iceberg** (MinIO + Lakekeeper); transformaciones **dbt + DuckDB**; orquestación **Airflow 3 vía Astro CLI**; dashboard **Evidence** en GitHub Pages. Caso de uso: producción de petróleo y gas de Argentina valorizada en USD/ARS. Nube futura: AWS.
 
 **Respondé siempre en español.**
 
 ## Leer primero
 
-1. Diseño aprobado: `docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md`
+1. Diseño aprobado: `docs/superpowers/specs/2026-12-02-caudal-lakehouse-design.md`, y el de la **migración a AWS** (2026-12-10), que lo reemplaza en parte: `docs/superpowers/specs/2026-12-10-aws-athena-terraform-design.md`
 2. Roadmap por fases: `docs/PLAN.md`
 3. Plan detallado de la fase en curso: `docs/superpowers/plans/` (el de fecha más reciente)
 4. Decisiones tomadas después del diseño: `docs/adr/`
@@ -29,8 +29,8 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 3 completa salvo la EIA (2026-12-03): conector `rest_api`, API simulada (`mock_api/`, puerto 8090) y BCRA A 3500 cargado. **La EIA espera `EIA_API_KEY` en `.env`** (ver `docs/adr/notas-fase3.md`).
 - Fase 4 completa (2026-12-03): silver (cotizaciones, precios, pozos), gold (dimensiones, `fct_produccion_mensual`, `fct_valorizacion_mensual`, marts de operadora, cuenca y declinación) con contratos, y target `ci` sin infraestructura. Producción real 2018-2023 en el lakehouse (diciembre de 2023 incompleto). En local se corre `--exclude tag:eia+` hasta tener la clave de la EIA. Ver `docs/adr/notas-fase4.md`.
 - Fase 5 completa (2026-12-03): proyecto Astro en `orchestration/` (runtime 3.4-1, Airflow 3.4), un DAG por source generado desde los YAML, `caudal_transform` con Cosmos disparado por Assets de bronze y Assets `gold.*` publicados. `ducto` y dbt corren en un venv propio de la imagen. Ver `docs/adr/notas-fase5.md`.
-- Fase 6 completa (2026-12-03): sinks `rest_api` (lotes, mapeo, reintentos, dead letter en `ducto_meta.dead_letter`) y `file` (Parquet/CSV a `partner-exports`), `kind: sink` en `pipelines/sinks/`, huella para no republicar lo mismo (corrida `skipped`) y un DAG por sink disparado por los Assets `gold.*`. Ver `docs/adr/notas-fase6.md`.
-- EIA cargada (2026-12-03): Brent y Henry Hub en bronze, `dbt build` completo sin exclusiones y `export_valorizacion_partner` probado. En `.env`, `CAUDAL_DBT_EXCLUDE` quedó vacío.
+- Fase 6 completa (2026-12-03; **retirada el 2026-12-10**): sinks `rest_api` (lotes, mapeo, reintentos, dead letter en `ducto_meta.dead_letter`) y `file` (Parquet/CSV a `partner-exports`), `kind: sink` en `pipelines/sinks/`, huella para no republicar lo mismo (corrida `skipped`) y un DAG por sink disparado por los Assets `gold.*`. Ver `docs/adr/notas-fase6.md`.
+- EIA cargada (2026-12-03): Brent y Henry Hub en bronze, `dbt build` completo sin exclusiones y `export_valorizacion_partner` probado (sink retirado el 2026-12-10). En `.env`, `CAUDAL_DBT_EXCLUDE` quedó vacío.
 - Fase 7 completa (2026-12-03): dashboard Evidence 40.1.8 en `dashboard/` (producción, valorización, declinación, salud) desde un snapshot Parquet versionado (`scripts/dashboard/snapshot.py`) y workflow de GitHub Pages. Node 22.23.5 en `~/.local`. Ver `docs/adr/notas-fase7.md`.
 - Fase 8 completa (2026-12-03): CI en `.github/workflows/ci.yml` (sin infraestructura), README completo, guía `docs/guias/agregar-una-fuente.md` y ADRs 002–008 (`docs/adr/README.md`). `pytest` excluye la integración por defecto. Ver `docs/adr/notas-fase8.md`.
 - Las fases 2 a 8 se ejecutaron de forma autónoma: las decisiones tomadas sin el usuario están listadas en las notas de cada fase, para revisar.
@@ -38,7 +38,10 @@ No reabras decisiones del diseño ni de los ADR sin que el usuario lo pida.
 - Fase 10a completa (2026-12-03, sin cuenta de AWS): resolver de Secrets Manager, SigV4 en PyIceberg y DuckDB (Glue o S3 Tables) y target `aws` de dbt; probados hasta el 403 de Glue con claves falsas. Ver `docs/adr/notas-fase10.md`.
 - Portabilidad (2026-12-04): `configure-hosts.sh` (Linux, macOS, WSL), `verificar-entorno.sh`, README por sistema y API simulada con dependencias fijadas. Ver `docs/adr/notas-portabilidad.md`.
 - Publicado en GitHub (2026-12-05): https://github.com/demarojas89/caudal-lakehouse (público, `origin`), dashboard en https://demarojas89.github.io/caudal-lakehouse/. CI y dashboard en verde en la primera corrida. Falta la prueba en la Mac (Task 6 del plan de portabilidad).
-- Siguiente: Fase 10b (Terraform, primera corrida real, `astro deploy`). Crea recursos con costo: **solo con el usuario**.
+- Migración a AWS aprobada (2026-12-10): S3 + Glue + **Athena v3** (dbt-athena), Terraform para todo, Airflow local contra AWS y Astro solo durante la prueba gratuita, SSM Parameter Store para secretos. Partes A–E en `docs/PLAN.md`. Rama `migracion-aws`.
+- Parte A completa (2026-12-11): sinks, dead letter, huella, `run sink` y DAGs de sink borrados; ADR-006 retirado.
+- La documentación de `ducto` por dentro (rama `docs-ducto`) quedó **postergada** hasta terminar la migración.
+- Siguiente: parte B (herramientas y MCP de AWS en WSL, base de Terraform). Qué se hace solo y qué no en AWS: sección 6 del spec de la migración (`terraform apply`/`destroy`, Airflow y Astro **solo con el usuario**).
 - Ejecución: directa con `superpowers:executing-plans`.
 
 ## Reglas fijas

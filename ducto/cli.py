@@ -16,7 +16,7 @@ from ducto import __version__
 from ducto.errors import DuctoError
 from ducto.spec import SCHEMA_PATH, build_json_schema, load_project
 
-app = typer.Typer(help="ducto: ingesta y egreso declarativos.", no_args_is_help=True)
+app = typer.Typer(help="ducto: ingesta declarativa.", no_args_is_help=True)
 
 ProjectDir = typer.Option(
     Path("."), "--project-dir", help="Raíz del proyecto (pipelines/, profiles/)."

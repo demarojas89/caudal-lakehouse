@@ -104,6 +104,6 @@ No hacen falta ni el plan B ni el plan C.
 
 **Fase 5 (orquestación).** Los contenedores de Astro tienen que unirse a la red del compose local para resolver `caudal-minio`.
 
-**Fase 6 (sinks).** Los sinks leen gold directo de Iceberg (DuckDB con el mismo attach, o PyIceberg); no hay una copia intermedia en DuckDB o Parquet que mantener.
+**Fase 6 (sinks).** Los sinks leen gold directo de Iceberg (DuckDB con el mismo attach, o PyIceberg); no hay una copia intermedia en DuckDB o Parquet que mantener. *(Los sinks se retiraron el 2026-12-10: [ADR-006](0006-sinks-por-assets-y-huella.md).)*
 
 **Riesgos que quedan.** El bug de firma de PyIceberg sigue abierto: si en AWS se quiere delegación de credenciales por tabla (vended credentials), hay que volver a probarlo con la versión de PyIceberg de ese momento.

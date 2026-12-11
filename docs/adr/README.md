@@ -5,11 +5,11 @@ Para una lectura de corrido, las doce decisiones principales están resumidas en
 | ADR | Decisión |
 |---|---|
 | [001](0001-escritura-iceberg.md) | dbt-duckdb escribe Iceberg directo (plan A), con la materialización propia `iceberg_table` |
-| [002](0002-motor-propio-ducto.md) | Motor de ingesta y egreso propio, `ducto`, con alcance de conectores fijo |
+| [002](0002-motor-propio-ducto.md) | Motor de ingesta propio, `ducto`, con alcance de conectores fijo (el egreso se retiró el 2026-12-10) |
 | [003](0003-catalogo-rest-lakekeeper.md) | Catálogo Iceberg REST con Lakekeeper |
-| [004](0004-metadatos-en-iceberg.md) | Estado, corridas y dead letter como tablas Iceberg (`ducto_meta`) |
+| [004](0004-metadatos-en-iceberg.md) | Estado y corridas como tablas Iceberg (`ducto_meta`) |
 | [005](0005-orquestacion-astro-y-assets.md) | Airflow 3 con Astro CLI, DAGs generados desde YAML y encadenados por Assets |
-| [006](0006-sinks-por-assets-y-huella.md) | Sinks disparados por Assets, con huella para no republicar |
+| [006](0006-sinks-por-assets-y-huella.md) | ~~Sinks disparados por Assets, con huella para no republicar~~ (retirado el 2026-12-10) |
 | [007](0007-dashboard-con-snapshot-manual.md) | Dashboard Evidence en GitHub Pages desde un snapshot versionado y manual |
 | [008](0008-ci-sin-iceberg.md) | CI sin infraestructura, con dbt sobre fixtures (target `ci`) |
 

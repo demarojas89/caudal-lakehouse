@@ -1,6 +1,6 @@
 # 6. Decisiones clave
 
-Las doce decisiones que más condicionan el proyecto, cada una con el problema, las alternativas, lo que se eligió y lo que cuesta. Lectura: unos 11 minutos.
+Las doce decisiones que más condicionan el proyecto (una de ellas, retirada), cada una con el problema, las alternativas, lo que se eligió y lo que cuesta. Lectura: unos 11 minutos.
 
 El detalle está en los [ADR](adr/README.md) (registros de decisiones de arquitectura) y en las notas de cada fase. Esta página los resume para leerlos de corrido.
 
@@ -12,20 +12,20 @@ El detalle está en los [ADR](adr/README.md) (registros de decisiones de arquite
 | 4 | [dbt escribe Iceberg directo](#4-dbt-escribe-iceberg-directo) | Con una materialización propia, probada antes de construir lo demás |
 | 5 | [Bronze como texto](#5-bronze-como-texto) | La carga no falla por un dato raro; los tipos se deciden en silver |
 | 6 | [Landing guarda el original](#6-landing-guarda-el-original) | Recargar sin volver a pedirle a la fuente |
-| 7 | [Metadatos en Iceberg](#7-metadatos-en-iceberg) | Estado, corridas y dead letter en el mismo lakehouse |
+| 7 | [Metadatos en Iceberg](#7-metadatos-en-iceberg) | Estado y corridas en el mismo lakehouse |
 | 8 | [DAGs generados y cadena por Assets](#8-dags-generados-y-cadena-por-assets) | Un YAML crea su DAG; los datos disparan lo que sigue |
-| 9 | [Sinks por Assets, con huella](#9-sinks-por-assets-con-huella) | Publicar solo cuando gold cambió; al menos una vez |
+| 9 | [Sinks: retirados](#9-sinks-retirados) | El proyecto termina en gold y el dashboard |
 | 10 | [Dashboard desde un snapshot manual](#10-dashboard-desde-un-snapshot-manual) | Sitio estático y público, sin servidor ni tokens |
 | 11 | [CI sin infraestructura](#11-ci-sin-infraestructura) | dbt sobre datos de prueba; minutos y sin secretos |
 | 12 | [Perfiles y cero hosts en el código](#12-perfiles-y-cero-hosts-en-el-código) | Pasar a AWS cambiando configuración, no código |
 
 ## 1. Motor propio `ducto`
 
-**Problema.** La ingesta y el egreso tenían que ser declarativos: agregar una fuente debería ser escribir un YAML, no código.
+**Problema.** La ingesta tenía que ser declarativa: agregar una fuente debería ser escribir un YAML, no código.
 
 **Alternativas.** Usar dlt por debajo de YAML propios; Airbyte o Meltano; un motor propio con dlt como plugin para el conector REST.
 
-**Elección.** Un motor propio y chico, con tres tipos de recurso (conexión, source y sink) validados con Pydantic y un **alcance de conectores fijo**: `file` y `rest_api` para entrar, `rest_api` y `file` para salir. La prueba de que funciona fue la fuente de Open-Meteo: se agregó solo con YAML, sin tocar una línea de `ducto/` ([notas de la fase 9](adr/notas-fase9.md)).
+**Elección.** Un motor propio y chico, con dos tipos de recurso (conexión y source) validados con Pydantic y un **alcance de conectores fijo**: `file` y `rest_api`. Hasta el 2026-12-10 también tenía sinks para publicar gold ([decisión 9](#9-sinks-retirados)). La prueba de que funciona fue la fuente de Open-Meteo: se agregó solo con YAML, sin tocar una línea de `ducto/` ([notas de la fase 9](adr/notas-fase9.md)).
 
 **Costo aceptado.** Hay que mantenerlo. Por eso el alcance está cerrado, y un conector nuevo (una base de datos, Kafka) es trabajo de verdad, no configuración. dlt habría sido más rápido, pero el objetivo de aprendizaje era construir ese núcleo. Airbyte, además, es demasiado pesado para 8 GB. Fuente: [ADR-002](adr/0002-motor-propio-ducto.md).
 
@@ -45,7 +45,7 @@ El detalle está en los [ADR](adr/README.md) (registros de decisiones de arquite
 
 **Alternativas.** Spark o Trino, que distribuyen el trabajo en varios nodos.
 
-**Elección.** [DuckDB](glosario.md#duckdb), embebido en dbt y en los sinks. Sin servidor y sin clúster. En la prueba de concepto, un año completo (961.051 filas) se cargó a bronze en 1,7 s y el `merge` incremental de silver tardó 3,3 s, sin pasar de 1,6 GB de memoria.
+**Elección.** [DuckDB](glosario.md#duckdb), embebido en dbt y en el snapshot del dashboard. Sin servidor y sin clúster. En la prueba de concepto, un año completo (961.051 filas) se cargó a bronze en 1,7 s y el `merge` incremental de silver tardó 3,3 s, sin pasar de 1,6 GB de memoria.
 
 **Costo aceptado.** El tope es la memoria de una máquina: varias tareas dbt en paralelo la agotan, y por eso corren de a una ([orquestación](05-orquestacion.md#memoria-una-tarea-dbt-por-vez)). Como el formato es abierto, si el volumen crece se puede poner Trino o Spark sobre las mismas tablas. Fuente: diseño, sección 3, y [ADR-001](adr/0001-escritura-iceberg.md).
 
@@ -81,11 +81,11 @@ El detalle está en los [ADR](adr/README.md) (registros de decisiones de arquite
 
 ## 7. Metadatos en Iceberg
 
-**Problema.** El motor tiene que recordar hasta dónde llegó cada source, registrar cada corrida y guardar los lotes que no pudo entregar.
+**Problema.** El motor tiene que recordar hasta dónde llegó cada source, y registrar cada corrida.
 
 **Alternativas.** Archivos JSON en S3, una base relacional aparte, o la base de Airflow.
 
-**Elección.** Tres tablas Iceberg en `ducto_meta`: `state` (solo *append*; el estado vigente es la fila más nueva), `runs` y `dead_letter`. El estado se guarda **después** de confirmar los datos: si la escritura falla, el estado no avanza y la próxima corrida reintenta.
+**Elección.** Dos tablas Iceberg en `ducto_meta`: `state` (solo *append*; el estado vigente es la fila más nueva) y `runs`. El estado se guarda **después** de confirmar los datos: si la escritura falla, el estado no avanza y la próxima corrida reintenta.
 
 **Costo aceptado.** Escribir en Iceberg es más lento que en una base relacional, y para un estado de pocas filas parece exagerado. A cambio, `ducto` no depende de Airflow ni de otra base de datos, y sus metadatos se consultan con el mismo SQL que los datos: la página de salud del dashboard lee `runs`. Fuente: [ADR-004](adr/0004-metadatos-en-iceberg.md).
 
@@ -95,19 +95,17 @@ El detalle está en los [ADR](adr/README.md) (registros de decisiones de arquite
 
 **Alternativas.** DAGs escritos a mano; un DAG único con todo; disparar dbt por horario.
 
-**Elección.** Un DAG por source y por sink, **generados** leyendo `pipelines/`. Las cadenas van por **Assets**: un bronze nuevo dispara `caudal_transform`, y gold dispara los sinks. Airflow no importa `ducto`: lo corre por CLI desde un entorno virtual propio de la imagen. Ver [Orquestación](05-orquestacion.md).
+**Elección.** Un DAG por source, **generado** leyendo `pipelines/`. La cadena va por **Assets**: un bronze nuevo dispara `caudal_transform`, que publica un Asset por tabla gold. Airflow no importa `ducto`: lo corre por CLI desde un entorno virtual propio de la imagen. Ver [Orquestación](05-orquestacion.md).
 
 **Costo aceptado.** Hay que copiar el proyecto a la imagen (`preparar.sh`), y un cambio en `ducto` exige reconstruirla. Además, `caudal_transform` reconstruye todo gold con cualquier bronze nuevo, aunque el cambio afecte a un solo modelo. Fuente: [ADR-005](adr/0005-orquestacion-astro-y-assets.md).
 
-## 9. Sinks por Assets, con huella
+## 9. Sinks: retirados
 
-**Problema.** Gold se reconstruye cada vez que llega un tipo de cambio nuevo, o sea todos los días hábiles, aunque lo que publica un sink no haya cambiado. Mandarle al partner el mismo reporte todos los días es ruido.
+**Problema.** El diseño original incluía un egreso declarativo: publicar tablas gold en la API de un partner o como Parquet en un bucket, disparado por Assets y con una huella para no reenviar lo mismo.
 
-**Alternativas.** Sinks por horario (cron); comparar contra lo que tiene el receptor; entrega *exactly-once* con transacciones distribuidas.
+**Elección (2026-12-10).** Se retiró. El proyecto termina en la capa gold y el dashboard; enviar datos a terceros no aporta al objetivo actual, que es llevar el lakehouse a AWS con Terraform. Se borraron los sinks, la dead letter, la huella, `ducto run sink` y los DAGs de sink.
 
-**Elección.** Los sinks se disparan **solo por Assets**: su YAML no tiene horario. Antes de publicar, `ducto` calcula una [huella](glosario.md#huella) y, si es igual a la última, la corrida queda `skipped`. La entrega es **al menos una vez**: un lote que falla va a `dead_letter`, la huella no se guarda y el próximo disparo reenvía todo.
-
-**Costo aceptado.** El receptor puede recibir duplicados después de una falla parcial y tiene que deduplicar por clave. Un partner que espere un envío diario aunque no haya cambios no lo recibe. Que gold tenga [contratos](glosario.md#contrato) protege a estos consumidores: un cambio de columnas rompe el build de dbt antes de llegar al partner. Fuente: [ADR-006](adr/0006-sinks-por-assets-y-huella.md).
+**Costo aceptado.** `ducto` deja de mostrar el lado de salida de un motor declarativo. El diseño y la implementación quedan en el historial: [ADR-006](adr/0006-sinks-por-assets-y-huella.md), retirado, y el [diseño de la migración a AWS](superpowers/specs/2026-12-10-aws-athena-terraform-design.md).
 
 ## 10. Dashboard desde un snapshot manual
 

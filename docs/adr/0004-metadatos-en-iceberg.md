@@ -1,6 +1,6 @@
 # ADR-004 — Metadatos del motor en Iceberg (`ducto_meta`)
 
-- **Estado:** aceptado
+- **Estado:** aceptado; modificado el 2026-12-10: `dead_letter` y la huella de los sinks se retiraron con los sinks ([ADR-006](0006-sinks-por-assets-y-huella.md)); quedan `state` y `runs`
 - **Fecha:** 2026-12-02 (diseño), implementado en las fases 2 y 6
 - **Referencias:** [diseño, sección 6.2](../superpowers/specs/2026-12-02-caudal-lakehouse-design.md), [notas de la Fase 2](notas-fase2.md), [Fase 6](notas-fase6.md)
 

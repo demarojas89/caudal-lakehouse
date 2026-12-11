@@ -52,7 +52,7 @@ bash infra/local/bootstrap.sh
 
 ## 4. Cargar los datos
 
-Con el compose arriba y el `.env` cargado en la terminal (`set -a && . ./.env && set +a`), se sigue la sección [De punta a punta, a mano](../../README.md#de-punta-a-punta-a-mano) del README: bajar los CSV de producción, correr los cinco sources, `dbt build` y los sinks. Como referencia (WSL2 con 8 GB):
+Con el compose arriba y el `.env` cargado en la terminal (`set -a && . ./.env && set +a`), se sigue la sección [De punta a punta, a mano](../../README.md#de-punta-a-punta-a-mano) del README: bajar los CSV de producción, correr los cinco sources y `dbt build`. Como referencia (WSL2 con 8 GB):
 
 - La descarga de la producción 2020-2023 trae 4 CSV de entre 268 y 292 MiB cada uno. Lo que más tarda es la red.
 - `ducto run source energia_produccion_pozos` es rápido: en la fase 2, tres años (2,8 millones de filas) entraron a bronze en 14,8 s, con 1 GB de memoria ([notas de la fase 2](../adr/notas-fase2.md)).
@@ -78,7 +78,7 @@ Además, la consola web de MinIO (http://localhost:9001, usuario y clave `S3_ACC
 |---|---|---|---|
 | Unitarios | `uv run pytest -q` | Nada | El motor con dobles de prueba, los generadores de DAGs, los scripts de shell, la documentación (rutas y enlaces) y que no haya hosts ni puertos en el código |
 | dbt con datos de prueba | `uv run dbt seed --project-dir transform --profiles-dir transform --target ci` y después `uv run dbt build ... --target ci` | Nada | Todos los modelos y tests de dbt sobre CSV chicos en un DuckDB local |
-| Integración | `uv run pytest -m integration -q` | El compose arriba | Escritura y lectura real de Iceberg, conectores contra la API simulada, sinks, estado y dead letter. Cada test crea sus propios namespaces y los borra al terminar, así que no toca las tablas reales |
+| Integración | `uv run pytest -m integration -q` | El compose arriba | Escritura y lectura real de Iceberg, conectores contra la API simulada y estado. Cada test crea sus propios namespaces y los borra al terminar, así que no toca las tablas reales |
 | DAGs | `cd orchestration && astro dev pytest --env ../.env` | Docker (corre en un contenedor de Airflow) | Que los DAGs se importen y se encadenen como deben |
 | Lint | `uv run ruff check . && uv run ruff format --check .` | Nada | Estilo y errores comunes de Python |
 

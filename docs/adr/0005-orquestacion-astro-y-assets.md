@@ -1,6 +1,6 @@
 # ADR-005 — Airflow 3 con Astro CLI, DAGs generados y encadenados por Assets
 
-- **Estado:** aceptado
+- **Estado:** aceptado; modificado el 2026-12-10: ya no hay DAGs de sink; los Assets `gold.*` se siguen publicando, sin consumidores ([ADR-006](0006-sinks-por-assets-y-huella.md))
 - **Fecha:** 2026-12-02 (diseño), implementado en la Fase 5
 - **Referencias:** [diseño, secciones 4.4 y 8](../superpowers/specs/2026-12-02-caudal-lakehouse-design.md), [notas de la Fase 5](notas-fase5.md)
 

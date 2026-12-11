@@ -23,7 +23,7 @@ Las páginas van de lo general a lo particular. Leídas en orden llevan unos 45 
 | 5 | [Orquestación](05-orquestacion.md) | ¿Cómo se generan los DAGs y cómo se disparan unos a otros? | 6 |
 | 6 | [Decisiones clave](06-decisiones-clave.md) | ¿Por qué así y no de otra forma? ¿Qué cuesta cada decisión? | 11 |
 
-Cualquier término que no conozcas (Iceberg, Asset, huella, merge…) está en el [glosario](glosario.md), y las páginas lo enlazan la primera vez que aparece.
+Cualquier término que no conozcas (Iceberg, Asset, contrato, merge…) está en el [glosario](glosario.md), y las páginas lo enlazan la primera vez que aparece.
 
 ## Guías
 

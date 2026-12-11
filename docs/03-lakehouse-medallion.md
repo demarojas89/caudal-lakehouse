@@ -29,7 +29,7 @@ Falta una pieza: saber **cuál** es el archivo de metadata vigente de cada tabla
 
 Acá el catálogo es **Lakekeeper**, que habla el protocolo estándar Iceberg REST y guarda sus punteros en un Postgres propio. Tiene un *warehouse* llamado `lake` (las tablas viven en el bucket `warehouse`) con cuatro [namespaces](glosario.md#namespace): `bronze`, `silver`, `gold` y `ducto_meta`. Los crea `infra/local/bootstrap.sh`.
 
-Todos los clientes (`ducto` con PyIceberg, dbt y los sinks con DuckDB, la consola SQL) hablan con Lakekeeper por HTTP para saber qué leer, y después leen los Parquet directo de MinIO. En AWS, Lakekeeper se reemplaza por Glue Data Catalog o S3 Tables, que hablan el mismo protocolo.
+Todos los clientes (`ducto` con PyIceberg, dbt y el snapshot del dashboard con DuckDB, la consola SQL) hablan con Lakekeeper por HTTP para saber qué leer, y después leen los Parquet directo de MinIO. En AWS, Lakekeeper se reemplaza por Glue Data Catalog o S3 Tables, que hablan el mismo protocolo.
 
 ## Las capas
 
@@ -39,13 +39,13 @@ flowchart LR
     subgraph ducto_esc["Escribe ducto"]
         landing[("landing<br/>archivo original")]
         bronze[("bronze<br/>texto, append")]
-        meta[("ducto_meta<br/>estado, corridas,<br/>dead letter")]
+        meta[("ducto_meta<br/>estado y corridas")]
     end
     subgraph dbt_esc["Escribe dbt"]
         silver[("silver<br/>tipado, merge")]
         gold[("gold<br/>dims, hechos, marts<br/>con contrato")]
     end
-    consumidores["sinks y dashboard<br/>(solo leen)"]
+    consumidores["dashboard<br/>(solo lee)"]
 
     fuente --> landing --> bronze --> silver --> gold --> consumidores
 ```
@@ -55,8 +55,8 @@ flowchart LR
 | **landing** | El archivo o la respuesta HTTP original, sin tocar, en `landing/<source>/<fecha>/<corrida>/` | `ducto` | Un objeto nuevo por corrida; nunca se pisa | Auditar y recargar sin volver a pedirle a la fuente |
 | **bronze** | Los registros de la fuente con **todas las columnas como texto**, más `_source`, `_batch_id`, `_ingested_at` y el origen (`_file` o `_request`) | `ducto`, con PyIceberg | *Append*: una transacción por corrida; nunca se borra ni se actualiza | Que la carga no falle por un dato raro, y guardar la historia completa |
 | **silver** | Lo mismo, **tipado** (fechas, números), con nombres limpios y **una fila por clave**: la última versión | dbt | Incremental con `merge` por clave, salvo `pozos` y `sitios_renovables`, que se reconstruyen en cada corrida | Una única verdad vigente por entidad, sin duplicados |
-| **gold** | Modelo para consumir: dimensiones, hechos y marts, en unidades de negocio | dbt | Se reconstruye entera en cada corrida, con contrato | Tablas estables y fáciles de usar para el dashboard y los sinks |
-| **ducto_meta** | `state` (hasta dónde llegó cada source y qué publicó cada sink), `runs` (cada corrida con su resultado) y `dead_letter` (lotes que un sink no pudo entregar) | `ducto` | *Append* | Que el motor no dependa de Airflow ni de archivos locales: su memoria vive en el mismo lakehouse |
+| **gold** | Modelo para consumir: dimensiones, hechos y marts, en unidades de negocio | dbt | Se reconstruye entera en cada corrida, con contrato | Tablas estables y fáciles de usar para el dashboard |
+| **ducto_meta** | `state` (hasta dónde llegó cada source) y `runs` (cada corrida con su resultado) | `ducto` | *Append* | Que el motor no dependa de Airflow ni de archivos locales: su memoria vive en el mismo lakehouse |
 
 La arquitectura por capas se llama [medallion](glosario.md#medallion). Lo importante no son los nombres sino dos reglas: **cada capa tiene un solo escritor** y **cada capa se puede reconstruir desde la anterior**. Si mañana cambia una regla de negocio de silver, se vuelve a correr dbt sobre bronze, sin pedirle nada a la fuente.
 
@@ -86,7 +86,7 @@ Hay una trampa: `dbt build --full-refresh` **no funciona**, por el mismo problem
 ## Calidad
 
 - **Tests de dbt** en los `.yml` de cada capa: `unique`, `not_null`, `accepted_values`, `relationships` (cada `idpozo` de un hecho existe en `dim_pozo`) y tres tests genéricos propios en `transform/tests/generic/`: `positivo`, `no_negativo` y unicidad de una combinación de columnas. Además hay tres tests de negocio en `transform/tests/`. Por ejemplo, que la suma por operadora dé el total del mes y que un mes sin precio quede `NULL`.
-- **[Contratos](glosario.md#contrato)** en todo gold: cada modelo declara columnas y tipos en `transform/models/gold/gold.yml`, y `iceberg_table` los verifica **antes** de escribir. Si alguien cambia un `SELECT` y se le escapa una columna, el build falla en lugar de romper el dashboard o un sink.
+- **[Contratos](glosario.md#contrato)** en todo gold: cada modelo declara columnas y tipos en `transform/models/gold/gold.yml`, y `iceberg_table` los verifica **antes** de escribir. Si alguien cambia un `SELECT` y se le escapa una columna, el build falla en lugar de romper el dashboard.
 - **Target `ci`**: el mismo proyecto dbt corre sobre un DuckDB local, con *seeds* (CSV chicos en `transform/seeds/ci/`) que imitan las tablas de bronze. No necesita MinIO ni Lakekeeper ni red, así que corre en GitHub Actions en cada push.
 
 ## ¿Por qué así?

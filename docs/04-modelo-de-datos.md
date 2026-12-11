@@ -41,7 +41,7 @@ En `transform/models/gold/`, todos con [contrato](glosario.md#contrato): columna
 
 - **Dimensiones** (`dim_*`): describen *cosas* (un pozo, una empresa). Pocas filas, muchas columnas de texto.
 - **Hechos** (`fct_*`): registran *mediciones* (cuánto produjo un pozo en un mes). Muchas filas, columnas numéricas y claves hacia las dimensiones.
-- **Marts** (`mart_*`): hechos ya agregados o calculados para un uso concreto, como una página del dashboard o un sink.
+- **Marts** (`mart_*`): hechos ya agregados o calculados para un uso concreto, como una página del dashboard.
 
 | Modelo | Una fila es… | Clave | Filas |
 |---|---|---|---|
@@ -129,12 +129,12 @@ Hay un detalle que confunde. **La operadora de un pozo puede cambiar** con el ti
 
 | Mart | Lo usa |
 |---|---|
-| `mart_produccion_operadora` | Página de producción del dashboard y sink `reporte_mensual_operadoras` (POST a la API del partner) |
+| `mart_produccion_operadora` | Página de producción del dashboard |
 | `mart_produccion_cuenca` | Página de producción del dashboard |
 | `mart_declinacion_pozos` | Página de declinación del dashboard (curvas por cohorte de pozos que empezaron el mismo año) |
 | `mart_renovables_mensual` | Página de recurso renovable del dashboard |
 
-`fct_valorizacion_mensual` no tiene mart propio: la página de valorización y el sink `export_valorizacion_partner` lo leen directamente.
+`fct_valorizacion_mensual` no tiene mart propio: la página de valorización lo lee directamente.
 
 ## Supuestos de negocio
 
@@ -148,5 +148,5 @@ Hay un detalle que confunde. **La operadora de un pozo puede cambiar** con el ti
 ## ¿Por qué así?
 
 - Por qué silver deduplica y no bronze: [decisión 5](06-decisiones-clave.md#5-bronze-como-texto).
-- Por qué gold tiene contratos y quién depende de ellos: [decisión 9](06-decisiones-clave.md#9-sinks-por-assets-con-huella).
+- Qué verifican los contratos de gold y cuándo: [Calidad](03-lakehouse-medallion.md#calidad).
 - Por qué el dashboard lee un snapshot y no gold directo: [decisión 10](06-decisiones-clave.md#10-dashboard-desde-un-snapshot-manual).
